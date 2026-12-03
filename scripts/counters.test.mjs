@@ -80,3 +80,11 @@ test('stats count plays and hours: totals all time, logged amounts per year', ()
   assert.deepEqual(statYears(items), [2026, 2025]);
   assert.equal(activityTotal(items[0].data, 'plays', 2025), 3);
 });
+
+test('campaign progress shows on Played legacy games until the campaign is done', () => {
+  const g = (status, progress) => ({ type: 'boardgame', legacy: true, status, progress });
+  assert.equal(progressOf(g('finished', { at: 4, of: 12, unit: 'chapters' })).text, '4 of 12 chapters');
+  assert.equal(progressOf(g('finished', { at: 12, of: 12 })), null);
+  assert.equal(progressOf(g('want', { at: 4, of: 12 })), null);
+  assert.equal(progressOf({ type: 'book', status: 'finished', progress: { at: 100 }, details: { pages: 300 } }), null);
+});

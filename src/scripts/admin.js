@@ -579,7 +579,10 @@ function fieldsShown() {
     dateStarted: status !== 'want',
     dateFinished: status === 'finished',
     legacy: type === 'boardgame',
-    progress: ['in-progress', 'abandoned'].includes(status) && (type === 'book' || type === 'tv' || (type === 'boardgame' && form.legacy.checked)),
+    // Books and shows: while you're in the middle of them. Campaign games: whenever you've played (a "Played"
+    // campaign can still be partway through).
+    progress: type === 'boardgame' ? form.legacy.checked && status !== 'want' && status !== ''
+      : ['in-progress', 'abandoned'].includes(status) && (type === 'book' || type === 'tv'),
     owned: PHYSICAL.has(type),
     lent: owned,
     plays: type === 'boardgame' && status !== 'want',

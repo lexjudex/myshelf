@@ -81,7 +81,10 @@ export function progressTotal(item) {
 }
 /** What to draw: { at, of, pct, text } for items you're in the middle of (or stopped), else null. */
 export function progressOf(item) {
-  if (!tracksProgress(item) || !['in-progress', 'abandoned'].includes(item.status)) return null;
+  if (!tracksProgress(item)) return null;
+  // Campaign games show it while you've played them at all (Played included); books and shows only mid-way.
+  const legacy = item.type === 'boardgame';
+  if (!(['in-progress', 'abandoned'].includes(item.status) || (legacy && item.status === 'finished'))) return null;
   const p = item.progress || {};
   const at = Number(p.at);
   if (!Number.isFinite(at) || at < 0 || p.at == null || p.at === '') return null;
@@ -91,5 +94,6 @@ export function progressOf(item) {
   const text = item.type === 'book' ? `Page ${at}${of ? ` of ${of}` : ''}`
     : item.type === 'tv' ? (p.season ? `Season ${p.season}, episode ${at}${of ? ` of ${of}` : ''}` : `Episode ${at}${of ? ` of ${of}` : ''}`)
     : `${at}${of ? ` of ${of}` : ''} ${at === 1 && !of ? unit.replace(/s$/, '') : unit}`;
+  if (legacy && item.status === 'finished' && pct === 100) return null; // campaign done: nothing left to show
   return { at, of, pct, text };
 }

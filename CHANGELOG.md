@@ -2,6 +2,10 @@
 
 The version number lives in `package.json` and shows in **Manage → Settings → Updates**. Bump it with each release.
 
+## 0.9.11 (Dec 2026)
+
+- **Campaign progress on games you've played.** Tick *Legacy or campaign game* and the **Campaign progress** row now shows for any status except *Want to play*, not just *Playing*. So a game marked *Played* can still say "4 of 12 chapters", with its bar on the cover, the item page and the shelf info bar. Once you reach the total on a *Played* game, the bar goes away.
+
 ## 0.9.10 (Dec 2026)
 
 - **Count your plays, hours and episodes.** Board games have **Times played**, video games have **Hours played**, and TV shows you're watching now have a **Season** next to the episode ("Season 2, episode 5"). Fill them in from the editor (each has a **+1** button), or straight from the item's page when you're signed in: **+1 play**, **+30 min / +1 hour / +2 hours**, or **Next episode / Next season**. Each one saves at once and comes with an **Undo**. Visitors see "Played 12 times" or "42 hours played" on the page and in the shelf info bar. If you give a season's episode count, Next episode moves on to the next season by itself after the last one.
