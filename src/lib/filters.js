@@ -15,6 +15,7 @@ export function filterData(d) {
     ty: d.type,
     r: d.rating ?? null,
     s: d.status,
+    o: d.owned === true ? 1 : d.type === 'video' ? null : 0, // owned: 1 yes, 0 no, null can't be owned (YouTube)
     c: list(d.genres),
     y: year,
     // board games

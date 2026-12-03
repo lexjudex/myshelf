@@ -118,6 +118,7 @@ function init() {
     k: (v, f) => f.k === v,
     rating: (v, f) => (v === 'none' ? f.r == null : f.r != null && f.r >= Number(v)),
     status: (v, f) => f.s === v,
+    own: (v, f) => (v === 'yes' ? f.o === 1 : f.o === 0),
     dec: (v, f) => decadeOf(f.y) === v,
     pl: (vs, f) => vs.some((v) => (f.pl || []).includes(v)),     // any of the chosen platforms
     mech: (vs, f) => vs.every((v) => (f.m || []).includes(v)),   // all of the chosen mechanics

@@ -22,7 +22,7 @@ const CACHEABLE = /^\/(?:$|journal\/?$|shelf\/[^/]+\/?$|type\/[^/]+(?:\/[^/]+)?\
 // Sort and filter choices in the address (?sort=title&players=4, from a shared link) are applied by the page's own
 // script, so the page itself is the same with or without them: those links use the kept page too. Anything else
 // in the address (like ?decor-preview) builds the page fresh.
-const VIEW_PARAMS = /^(?:sort|q|type|status|friend|best|players|time|weight|len|run|se|nw|k|rating|dec|pl|mech|cat|ty)$/;
+const VIEW_PARAMS = /^(?:sort|q|type|status|own|friend|best|players|time|weight|len|run|se|nw|k|rating|dec|pl|mech|cat|ty)$/;
 const onlyViewParams = (url) => [...url.searchParams.keys()].every((k) => VIEW_PARAMS.test(k));
 
 export function isCacheable(request, url) {

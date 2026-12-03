@@ -5,6 +5,8 @@ The version number lives in `package.json` and shows in **Manage → Settings �
 ## 0.9.11 (Dec 2026)
 
 - **Campaign progress on games you've played.** Tick *Legacy or campaign game* and the **Campaign progress** row now shows for any status except *Want to play*, not just *Playing*. So a game marked *Played* can still say "4 of 12 chapters", with its bar on the cover, the item page and the shelf info bar. Once you reach the total on a *Played* game, the bar goes away.
+- **Owned filter.** Media and collection pages have a new **Owned** filter: *I own it* or *Don’t own it*. Pick *Don’t own it* with Status *Want to play* to list the games you want but don't have yet, then share it with Copy link (handy around birthdays). It shows when some things on the page are owned and some aren't. Visitors can use it too, so whether you own something is now visible on your public pages. Who it's lent to stays private.
+- **Comments sit below About on item pages.** A small **Comments** button under *My thoughts* (with the count) jumps down to them.
 
 ## 0.9.10 (Dec 2026)
 

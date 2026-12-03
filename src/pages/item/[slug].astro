@@ -74,6 +74,12 @@ try { comments = await itemComments(env, Astro.url.href, slug); } catch {}
         </section>
       )}
 
+      {/* Jump down to the comments (they sit under About). Shown when there are some, or to you when signed in. */}
+      <a class="comments-jump" id="comments-jump" href="#comments" hidden={comments.length === 0}>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Comments{comments.length > 0 && <span class="comments-jump-n">{comments.length}</span>}
+      </a>
+
       {d.creator && <p class="creator">{t.creator}: {d.creator}</p>}
 
       <div class="item-meta">
@@ -144,10 +150,6 @@ try { comments = await itemComments(env, Astro.url.href, slug); } catch {}
       )}
 
 
-      <section class="comments-section" id="comments" hidden={comments.length === 0}>
-        <h2>Comments</h2>
-        <Fragment set:html={threadHtml(comments, { ownSlug: slug, open: true })} />
-      </section>
 
       {d.description && (
         <section class="synopsis">
@@ -155,6 +157,11 @@ try { comments = await itemComments(env, Astro.url.href, slug); } catch {}
           <p>{d.description}</p>
         </section>
       )}
+
+      <section class="comments-section" id="comments" hidden={comments.length === 0}>
+        <h2>Comments</h2>
+        <Fragment set:html={threadHtml(comments, { ownSlug: slug, open: true })} />
+      </section>
 
       <p class="item-foot">
         {d.source?.url && <a href={d.source.url} rel="noopener" target="_blank">View on {d.source.name}</a>}
@@ -247,6 +254,7 @@ try { comments = await itemComments(env, Astro.url.href, slug); } catch {}
   if (section && token()) {
     api('ping').then(() => {
       section.hidden = false;
+      document.getElementById('comments-jump')?.removeAttribute('hidden');
       // Your private nicknames for friends, on their comments (only you see them).
       api('friends?nicknames=1').then(({ nicknames }) => setNicknames(nicknames, section)).catch(() => {});
       bindThreads(section, { me: location.origin, toast: say });

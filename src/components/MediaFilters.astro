@@ -36,6 +36,8 @@ if (fs.length) groups.push({ key: 'rating', label: 'My rating', options: any([['
 const statuses = ['finished', 'in-progress', 'want', 'abandoned'].filter((s) => fs.some((f) => f.s === s));
 const generic = { finished: 'Finished', 'in-progress': 'In progress', want: 'Want to', abandoned: 'Abandoned' };
 if (statuses.length > 1) groups.push({ key: 'status', label: 'Status', options: any(statuses.map((s) => [s, type ? STATUS_LABEL(type, s) : generic[s]])) });
+// Owned: offered when some things are owned and some aren't (e.g. games you want to play but don't have yet).
+if (fs.some((f) => f.o === 1) && fs.some((f) => f.o === 0)) groups.push({ key: 'own', label: 'Owned', options: any([['yes', 'I own it'], ['no', 'Don’t own it']]) });
 const decades = [...new Set(fs.map((f) => decadeOf(f.y)).filter(Boolean))].sort().reverse();
 if (decades.length > 1) groups.push({ key: 'dec', label: type === 'boardgame' || type === 'videogame' ? 'Released' : 'Decade', options: any(decades.map((d) => [d, d])) });
 if (type === 'boardgame') { const m = tally((f) => f.m); if (m.length) groups.push({ key: 'mech', label: 'Mechanics', tags: true, multi: 'all', options: m.map((v) => [v, v]) }); }
