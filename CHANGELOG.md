@@ -2,6 +2,10 @@
 
 The version number lives in `package.json` and shows in **Manage → Settings → Updates**. Bump it with each release.
 
+## 0.9.12 (Dec 2026)
+
+- **No more doubled designer.** Item pages showed the designer (or developer) twice: under the title, and again in the details list. When the details list already names them, the line under the title is left out.
+
 ## 0.9.11 (Dec 2026)
 
 - **Campaign progress on games you've played.** Tick *Legacy or campaign game* and the **Campaign progress** row now shows for any status except *Want to play*, not just *Playing*. So a game marked *Played* can still say "4 of 12 chapters", with its bar on the cover, the item page and the shelf info bar. Once you reach the total on a *Played* game, the bar goes away.

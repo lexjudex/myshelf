@@ -23,6 +23,11 @@ const details = Object.entries(d.details || {})
   .map(([k, v]) => [DETAIL_LABELS[k] || k, formatDetail(k, v, d.details)])
   .filter(([, v]) => v);
 const hasBody = Boolean(bodyHtml);
+// "Designer: …" under the title says the same as a Designers / Developers row below: show it only once (below).
+const norm = (v) => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim();
+const names = (v) => (Array.isArray(v) ? v : String(v || '').split(',')).map(norm).filter(Boolean);
+const creatorListed = Boolean(d.creator) && Object.entries(d.details || {})
+  .some(([k, v]) => ['designers', 'developers', 'publishers', 'channel'].includes(k) && names(d.creator).every((n) => names(v).includes(n)));
 // Only Finished entries show a finished date (an old one can linger after the status changed).
 const finished = d.status === 'finished' ? d.dateFinished : null;
 const thoughtsDate = finished || d.dateStarted || d.dateAdded;
@@ -80,7 +85,7 @@ try { comments = await itemComments(env, Astro.url.href, slug); } catch {}
         Comments{comments.length > 0 && <span class="comments-jump-n">{comments.length}</span>}
       </a>
 
-      {d.creator && <p class="creator">{t.creator}: {d.creator}</p>}
+      {d.creator && !creatorListed && <p class="creator">{t.creator}: {d.creator}</p>}
 
       <div class="item-meta">
         <span class:list={['status', `status-${d.status}`]}>{STATUS_LABEL(d.type, d.status)}</span>
