@@ -77,6 +77,7 @@
 @media (max-width: 760px) {
   .pshelf-actions { bottom: calc(90px + env(safe-area-inset-bottom)); }
   .pshelf-tools:not(.pshelf-inline) { float: none; margin: 0 0 8px; }
+  .hero .pshelf-tools { margin-top: 0; }
   .pshelf-name span { display: none; }
 }
 

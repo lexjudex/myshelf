@@ -325,6 +325,11 @@ a.expansion:hover .expansion-title { color: var(--accent-ink); text-decoration: 
 
 @media (max-width: 760px) {
   main { padding: 0 12px 40px; }
+  /* On phones the menu moves to the round button, so the top bar is just your name: no big gap under it
+     before the page's heading (the room was there for the row of menu buttons on bigger screens). */
+  .site-header { padding-bottom: 6px; }
+  .hero { padding-top: 10px; }
+  .page-head { padding-top: 12px; }
   .item-page { grid-template-columns: 1fr; padding: 24px; gap: 24px; }
   .journal-entry { grid-template-columns: 1fr; gap: 16px; }
   .bookcase { border-width: 8px; border-bottom-width: 4px; border-radius: 14px; }
