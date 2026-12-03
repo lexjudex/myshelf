@@ -687,20 +687,30 @@ test('journal: notes remember when they last changed; other edits leave it alone
   assert.equal((await getItem(env, slug)).item.notesEditedAt, undefined);
 });
 
-test('progress updates: logged plays reach the shelf feed, unless turned off', async () => {
-  const env = fakeEnv();
-  await saveSite(env, { title: 'S' });
-  await saveItem(env, { item: { title: 'Catan', type: 'boardgame', status: 'finished', plays: 3 }, body: '' });
-  let feed = await fed.shelfFeed(env, new Request('https://s.example/federation/v1/shelf'));
+test('progress updates: logged plays reach friends’ feeds, unless the viewer turns them off', async () => {
+  const A = 'https://alex.example', B = 'https://bea.example';
+  const alex = fakeEnv(), bea = fakeEnv();
+  await saveSite(alex, { title: 'Alex Shelf', owner: 'Alex' });
+  await saveSite(bea, { title: 'Bea Shelf', owner: 'Bea' });
+  const net = network({ [A]: alex, [B]: bea });
+  await saveItem(bea, { item: { title: 'Catan', type: 'boardgame', status: 'finished', plays: 3 }, body: '' });
+  let feed = await fed.shelfFeed(bea, new Request(`${B}/federation/v1/shelf`));
   assert.equal(feed.items[0].update, undefined, 'a new entry’s plays are not news');
-  await saveItem(env, { slug: 'boardgame-catan', item: { title: 'Catan', type: 'boardgame', status: 'finished', plays: 4 }, body: '', today: '2026-12-02' });
-  const row = await getItem(env, 'boardgame-catan');
-  assert.deepEqual(row.item.activity, [{ d: '2026-12-02', k: 'plays', n: 1 }]);
-  feed = await fed.shelfFeed(env, new Request('https://s.example/federation/v1/shelf'));
+  await saveItem(bea, { slug: 'boardgame-catan', item: { title: 'Catan', type: 'boardgame', status: 'finished', plays: 4 }, body: '', today: '2026-12-02' });
+  assert.deepEqual((await getItem(bea, 'boardgame-catan')).item.activity, [{ d: '2026-12-02', k: 'plays', n: 1 }]);
+  feed = await fed.shelfFeed(bea, new Request(`${B}/federation/v1/shelf`));
   assert.equal(feed.items[0].update.text, 'Played 4 times');
-  await saveSite(env, { title: 'S', shareUpdates: false });
-  feed = await fed.shelfFeed(env, new Request('https://s.example/federation/v1/shelf'));
-  assert.equal(feed.items[0].update, undefined);
-  await saveSite(env, { title: 'S again' });
-  assert.equal((await fed.shelfFeed(env, new Request('https://s.example/federation/v1/shelf'))).items[0].update, undefined, 'the choice is kept');
+
+  await fed.addFriend(alex, `${A}/api/friends`, B, '', net);
+  const bv = await fed.overview(bea, `${B}/api/friends`);
+  await fed.acceptFriend(bea, `${B}/api/friends`, bv.friends[0].id, net);
+  let mine = await fed.friendsFeed(alex, { fetcher: net });
+  assert.equal(mine.items[0].update.text, 'Played 4 times');
+  // Alex would rather not see friends' progress: the line goes from Alex's Friends page.
+  await saveSite(alex, { title: 'Alex Shelf', owner: 'Alex', friendUpdates: false });
+  mine = await fed.friendsFeed(alex, { fetcher: net });
+  assert.equal(mine.items[0].title, 'Catan');
+  assert.equal(mine.items[0].update, undefined);
+  await saveSite(alex, { title: 'Alex again' });
+  assert.equal((await fed.friendsFeed(alex, { fetcher: net })).items[0].update, undefined, 'the choice is kept');
 });

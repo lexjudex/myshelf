@@ -420,7 +420,7 @@ function safeUrl(v) {
 const MAX_REVIEW = 5000; // characters of your notes sent with each item
 
 /** What a friend (or anyone) sees: items as plain JSON with absolute cover links. */
-function feedItem(row, origin, forFriend, comments = [], { shareUpdates = true } = {}) {
+function feedItem(row, origin, forFriend, comments = []) {
   const it = row.item;
   const abs = (u) => (u && u.startsWith('/') ? origin + u : u || '');
   const out = {
@@ -441,8 +441,8 @@ function feedItem(row, origin, forFriend, comments = [], { shareUpdates = true }
     comments,
   };
   // The latest play, hours or episode you logged, for friends' feeds ("Season 2, episode 5", "Played 12 times").
-  // Left out when Settings → Your site → "Show my progress on friends' feeds" is off.
-  const update = shareUpdates && it.progressAt ? updateText(it) : null;
+  // Each friend decides whether to show these (Settings → Your site → "Friends' progress in my feed").
+  const update = it.progressAt ? updateText(it) : null;
   if (update) out.update = { text: update.slice(0, 120), at: String(it.progressAt).slice(0, 40) };
   if (forFriend) {
     out.owned = it.owned === true;
@@ -469,7 +469,7 @@ export async function shelfFeed(env, request) {
   return {
     software: SOFTWARE, protocol: PROTOCOL, url: origin, name: site.title, owner: site.owner,
     friend: Boolean(friend),
-    items: rows.map((r) => feedItem(r, origin, Boolean(friend), comments.get(r.uid) || [], { shareUpdates: site.shareUpdates !== false })),
+    items: rows.map((r) => feedItem(r, origin, Boolean(friend), comments.get(r.uid) || [])),
   };
 }
 
@@ -867,8 +867,11 @@ async function dropCachedShelf(friendUrl) {
  * (unsigned, so their friends-only items never appear on this public page) and cached for a few minutes.
  */
 export async function friendsFeed(env, { limit = 30, fetcher = fetch } = {}) {
-  const friends = await publicFriends(env);
-  const all = (await Promise.all(friends.map((f) => loadPublicShelf(f, fetcher)))).flat();
+  const [friends, site] = await Promise.all([publicFriends(env), getSite(env)]);
+  let all = (await Promise.all(friends.map((f) => loadPublicShelf(f, fetcher)))).flat();
+  // Settings → Your site → "Friends' progress in my feed" off: no progress lines, and plays or episodes they log
+  // don't move their items up. Items still show as usual (finished, started, added).
+  if (site.friendUpdates === false) all = all.map(({ update, ...i }) => i);
   const base = (i) => String((i.status === 'finished' && i.dateFinished) || i.dateStarted || i.dateAdded || '');
   // A logged play or episode newer than anything else about the item moves it up the feed, as news.
   const upd = (i) => (i.update && typeof i.update.text === 'string' && /^\d{4}-\d{2}-\d{2}/.test(String(i.update.at || '')) ? String(i.update.at) : '');
