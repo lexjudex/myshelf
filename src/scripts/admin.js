@@ -429,7 +429,7 @@ function updateCreatorLabel() {
   for (const opt of form.status.options) opt.textContent = words[opt.value] || opt.textContent;
 }
 
-// ───────── remember the last status, dates, collections and "I own a copy" used per type (new entries only) ─────────
+// ───────── remember the last status, collections and "I own a copy" used per type (new entries only); dates start as today ─────────
 const LAST_KEY = 'myshelf_last_settings';
 const readLast = () => { try { return JSON.parse(localStorage.getItem(LAST_KEY)) || {}; } catch { return {}; } };
 function rememberSettings(item) {
@@ -450,8 +450,9 @@ function withLastSettings(item) {
     item: {
       ...item,
       status: item.status || last.status,
-      dateStarted: item.dateStarted || last.dateStarted,
-      dateFinished: item.dateFinished || last.dateFinished,
+      // Dates: if you filled one in last time, it starts as today's date (not the date you used then).
+      dateStarted: item.dateStarted || (last.dateStarted ? localDate() : ''),
+      dateFinished: item.dateFinished || (last.dateFinished ? localDate() : ''),
       collections: item.collections?.length ? item.collections : last.collections,
       owned: item.owned === true || last.owned === true,
     },

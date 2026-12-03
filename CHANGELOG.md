@@ -2,6 +2,10 @@
 
 The version number lives in `package.json` and shows in **Manage → Settings → Updates**. Bump it with each release.
 
+## 0.9.14 (Dec 2026)
+
+- **New entries start with today's date.** When you add something, the editor still fills in the status, collections and "I own a copy" you used last time for that kind of media. The Started and Finished dates it fills in are now today's date, not the date you used last time.
+
 ## 0.9.13 (Dec 2026)
 
 This entry covers 0.9.11, 0.9.12 and 0.9.13, which came out the same night. If you updated to any of them, here's everything new since 0.9.10.
