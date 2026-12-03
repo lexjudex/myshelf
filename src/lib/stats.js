@@ -1,6 +1,7 @@
 // Stats and year in review: everything the /stats/ page shows, worked out from the public items.
 // Pure functions (no database), so the page and the tests share them.
 import { TYPES, TYPE_KEYS } from './types.js';
+import { activityTotal, activityYears } from './counters.js';
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -23,7 +24,7 @@ export function statYears(entries) {
   const set = new Set();
   for (const e of entries) {
     const d = e.data;
-    for (const y of [isFinished(e) && yearOf(d.dateFinished), d.dateStarted && yearOf(d.dateStarted)]) if (y) set.add(y);
+    for (const y of [isFinished(e) && yearOf(d.dateFinished), d.dateStarted && yearOf(d.dateStarted), ...activityYears(d)]) if (y) set.add(y);
   }
   return [...set].sort((a, b) => b - a);
 }
@@ -92,7 +93,24 @@ export function computeStats(entries, year = null) {
   const books = of('book');
   const pages = books.reduce((s, e) => s + num(e.data.details?.pages), 0);
   const movieMinutes = of('movie').reduce((s, e) => s + num(e.data.details?.runtime), 0);
-  const episodes = of('tv').reduce((s, e) => s + num(e.data.details?.episodes), 0);
+  // TV episodes: the ones you logged as you watched (Next episode, or the editor), plus whole shows you finished
+  // without logging any. A year counts the episodes logged that year.
+  const logged = (e) => activityTotal(e.data, 'episodes', year);
+  const episodes = entries.filter((e) => e.data.type === 'tv').reduce((s, e) => {
+    const hasLog = activityTotal(e.data, 'episodes') > 0;
+    if (hasLog) return s + logged(e);
+    return s + (finished.includes(e) ? num(e.data.details?.episodes) : 0);
+  }, 0);
+  // Plays and hours: every board game and video game, whatever its status. All time uses the totals on each
+  // item; a year adds up what you logged that year (the +1 buttons, or raising the number in the editor).
+  const playsOf = (e) => (year == null ? Number(e.data.plays) || 0 : activityTotal(e.data, 'plays', year));
+  const hoursOf = (e) => (year == null ? Number(e.data.hoursPlayed) || 0 : activityTotal(e.data, 'hours', year));
+  const mostPlayed = entries.filter((e) => e.data.type === 'boardgame' && playsOf(e) > 0)
+    .map((e) => ({ e, n: playsOf(e) })).sort((a, b) => b.n - a.n || String(a.e.data.title).localeCompare(String(b.e.data.title)));
+  const mostHours = entries.filter((e) => e.data.type === 'videogame' && hoursOf(e) > 0)
+    .map((e) => ({ e, n: hoursOf(e) })).sort((a, b) => b.n - a.n || String(a.e.data.title).localeCompare(String(b.e.data.title)));
+  const plays = mostPlayed.reduce((t, x) => t + x.n, 0);
+  const gameHours = Math.round(mostHours.reduce((t, x) => t + x.n, 0) * 4) / 4;
   const longestBook = books.filter((e) => num(e.data.details?.pages)).sort((a, b) => num(b.data.details.pages) - num(a.data.details.pages))[0] || null;
 
   const topRated = [...rated].sort((a, b) => b.data.rating - a.data.rating || String(b.data.dateFinished || '').localeCompare(String(a.data.dateFinished || ''))).slice(0, 8);
@@ -116,6 +134,10 @@ export function computeStats(entries, year = null) {
     pages,
     movieMinutes,
     episodes,
+    plays,
+    gameHours,
+    mostPlayed: mostPlayed.slice(0, 6),
+    mostHours: mostHours.slice(0, 6),
     longestBook,
     topRated,
     topGenres,

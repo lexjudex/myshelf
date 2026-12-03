@@ -42,7 +42,10 @@ export function thumb(TYPES, cover, title, type, h = 52) {
 export function reviewHtml(md) {
   const text = esc(String(md || '').trim());
   if (!text) return '';
-  const inline = (s) => mentionsText(s)
+  // Pictures from their notes (absolute https links, as their shelf feed sends them); anything else is dropped.
+  const pics = (s) => s.replace(/!\[([^\]]*)\]\((https:\/\/[^\s()"<>]+)\)/g, (_, alt, src) => `<img class="review-img" src="${src}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer">`)
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+  const inline = (s) => pics(mentionsText(s))
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<em>$2</em>')
     .replace(/^#{1,6}\s+/gm, '')

@@ -10,6 +10,7 @@ import { getSite } from '../../../server/site.js';
 import { TYPES, stars } from '../../lib/types.js';
 import { computeStats, statYears, defaultYear, fmtNum, fmtHours, MONTHS } from '../../lib/stats.js';
 import { fmtDate } from '../../lib/items.js';
+import { fmtHrs } from '../../lib/counters.js';
 
 const env = Astro.locals.runtime.env;
 const [entries, site] = await Promise.all([getItems(env), getSite(env)]);
@@ -38,6 +39,8 @@ const tiles = [
   s.pages && { v: fmtNum(s.pages), l: 'pages read' },
   s.movieMinutes && { v: fmtHours(s.movieMinutes), l: 'of movies' },
   s.episodes && { v: fmtNum(s.episodes), l: 'TV episodes' },
+  s.gameHours && { v: `${fmtNum(Math.round(s.gameHours))} h`, l: 'of video games' },
+  s.plays && { v: fmtNum(s.plays), l: s.plays === 1 ? 'board game play' : 'board game plays' },
   s.avgRating != null && { v: `${s.avgRating.toFixed(1)}★`, l: `average rating (${s.ratedCount} rated)` },
 ].filter(Boolean);
 
@@ -76,7 +79,7 @@ const card = {
     </nav>
   )}
 
-  {s.count === 0 ? (
+  {s.count === 0 && !s.plays && !s.gameHours && !s.episodes ? (
     <p class="st-empty">
       {year == null ? 'Nothing finished yet.' : `Nothing finished in ${year} yet.`} Stats fill in as you mark things finished
       (with a Date finished) in <a href="/admin/">Manage</a>.
@@ -88,7 +91,7 @@ const card = {
       </section>
 
       <div class="st-grid">
-        {s.timeline.length > 1 && (
+        {s.timeline.length > 1 && s.count > 0 && (
           <section class="st-card st-wide">
             <h2>Finished each {year == null ? 'year' : 'month'}</h2>
             {s.busiest && <p class="st-sub">Busiest: {monthName(s.busiest.label)}, with {s.busiest.count}.</p>}
@@ -111,7 +114,7 @@ const card = {
           </section>
         )}
 
-        <section class="st-card">
+        {s.byType.length > 0 && <section class="st-card">
           <h2>By type</h2>
           <ul class="st-hbars">
             {s.byType.map((t) => (
@@ -122,7 +125,7 @@ const card = {
               </li>
             ))}
           </ul>
-        </section>
+        </section>}
 
         {s.ratedCount > 0 && (
           <section class="st-card">
@@ -148,6 +151,19 @@ const card = {
             {s.topCreators.length > 0 && (<>
               <h2 class:list={{ 'st-h2-gap': s.topGenres.length > 0 }}>Kept coming back to</h2>
               <ol class="st-list">{s.topCreators.map((c) => <li><span>{c.name}</span><span class="st-n">{c.count}</span></li>)}</ol>
+            </>)}
+          </section>
+        )}
+
+        {(s.mostPlayed.length > 0 || s.mostHours.length > 0) && (
+          <section class="st-card">
+            {s.mostPlayed.length > 0 && (<>
+              <h2>Most played board games</h2>
+              <ol class="st-list">{s.mostPlayed.map((x) => <li><a href={`/item/${x.e.id}/`}>{x.e.data.title}</a><span class="st-n" title={`${x.n} ${x.n === 1 ? 'play' : 'plays'}`}>{fmtNum(x.n)}×</span></li>)}</ol>
+            </>)}
+            {s.mostHours.length > 0 && (<>
+              <h2 class:list={{ 'st-h2-gap': s.mostPlayed.length > 0 }}>Most played video games</h2>
+              <ol class="st-list">{s.mostHours.map((x) => <li><a href={`/item/${x.e.id}/`}>{x.e.data.title}</a><span class="st-n" title={fmtHrs(x.n)}>{fmtNum(Math.round(x.n * 10) / 10)} h</span></li>)}</ol>
             </>)}
           </section>
         )}
@@ -273,6 +289,8 @@ const card = {
   .st-n { text-align: right; color: var(--cream-soft); font-variant-numeric: tabular-nums; }
 
   .st-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .st-list a { color: inherit; text-decoration: none; }
+  .st-list a:hover { text-decoration: underline; }
   .st-list li { display: flex; justify-content: space-between; gap: 12px; color: var(--cream); font-size: 0.92rem; }
 
   .st-high { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }

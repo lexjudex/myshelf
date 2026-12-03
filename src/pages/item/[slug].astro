@@ -5,6 +5,7 @@ import CopyLink from '../../components/CopyLink.astro';
 import { getEntry, getShelves, fmtDate, renderBody, mentionsHtml } from '../../lib/items.js';
 import { inShelf } from '../../lib/sorting.js';
 import { TYPES, STATUS_LABEL, DETAIL_LABELS, HIDDEN_DETAILS, formatDetail, stars, progressOf } from '../../lib/types.js';
+import { counterText } from '../../lib/counters.js';
 import { itemComments } from '../../../server/federation/index.js';
 import { threadHtml } from '../../scripts/friends-ui.js';
 import '../../styles/friends.css';
@@ -28,6 +29,12 @@ const thoughtsDate = finished || d.dateStarted || d.dateAdded;
 // YouTube videos play right on the page (the privacy-enhanced player, no cookies until you press play).
 const ytVideoId = d.type === 'video' ? (String(d.source?.id || '').match(/^video:([A-Za-z0-9_-]{11})$/) || [])[1] || '' : '';
 const progress = progressOf(d);
+// Plays (board games) and hours (video games): shown to everyone; the + buttons only to you (see the script).
+const counter = counterText(d);
+const bumps = d.type === 'boardgame' ? [['plays', 1, '+1 play']]
+  : d.type === 'videogame' ? [['hours', 0.5, '+30 min'], ['hours', 1, '+1 hour'], ['hours', 2, '+2 hours']]
+  : d.type === 'tv' && ['in-progress', 'abandoned'].includes(d.status) ? [['episode', 1, 'Next episode'], ['season', 1, 'Next season']]
+  : [];
 const expansions = d.type === 'boardgame' && Array.isArray(d.expansions) ? d.expansions : [];
 // Comments from friends (and your replies). Visitors see them; signed in, you can reply and delete.
 let comments = [];
@@ -78,6 +85,14 @@ try { comments = await itemComments(env, Astro.url.href, slug); } catch {}
         <div class="item-progress">
           <span class="item-progress-text">{progress.text}{progress.pct != null && <> · {progress.pct}%</>}</span>
           {progress.pct != null && <span class="item-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progress.pct} aria-label={progress.text}><span style={`width:${progress.pct}%`}></span></span>}
+        </div>
+      )}
+
+      {counter && <p class="item-counter" id="item-counter">{counter}</p>}
+      {bumps.length > 0 && (
+        <div class="item-bumps" id="item-bumps" data-slug={entry.id} hidden>
+          {bumps.map(([what, by, label]) => <button type="button" class="item-action" data-bump={what} data-by={by}>{label}</button>)}
+          <button type="button" class="item-action quiet" id="bump-undo" hidden>Undo</button>
         </div>
       )}
 
@@ -167,7 +182,68 @@ try { comments = await itemComments(env, Astro.url.href, slug); } catch {}
   };
   import { bindRecommendButtons } from '../../scripts/recommend-dialog.js';
   bindRecommendButtons(document.getElementById('item-actions'));
-  if (token()) api('ping').then(() => { document.getElementById('item-actions').hidden = false; }).catch(() => {});
+  if (token()) api('ping').then(() => {
+    document.getElementById('item-actions').hidden = false;
+    const b = document.getElementById('item-bumps');
+    if (b) b.hidden = false;
+  }).catch(() => {});
+
+  // The quick + buttons: one more play, more hours, the next episode. Saved straight away, with an Undo.
+  import { counterText } from '../../lib/counters.js';
+  import { progressOf } from '../../lib/types.js';
+  const bumpsEl = document.getElementById('item-bumps');
+  if (bumpsEl) {
+    const slug = bumpsEl.dataset.slug;
+    const undo = document.getElementById('bump-undo');
+    let last = null;
+    const localDate = () => { const n = new Date(); return new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+    const show = (item) => {
+      const text = counterText(item);
+      let line = document.getElementById('item-counter');
+      if (text) {
+        if (!line) { line = document.createElement('p'); line.className = 'item-counter'; line.id = 'item-counter'; bumpsEl.before(line); }
+        line.textContent = text;
+      } else line?.remove();
+      const p = progressOf(item);
+      const box = document.querySelector('.item-progress');
+      if (p && box) {
+        box.querySelector('.item-progress-text').textContent = p.text + (p.pct != null ? ` · ${p.pct}%` : '');
+        const bar = box.querySelector('.item-progress-bar span');
+        if (bar && p.pct != null) bar.style.width = `${p.pct}%`;
+      } else if (p && !box) {
+        const div = document.createElement('div');
+        div.className = 'item-progress';
+        div.innerHTML = '<span class="item-progress-text"></span>';
+        div.firstChild.textContent = p.text;
+        bumpsEl.before(div);
+      }
+    };
+    const send = async (body, done) => {
+      bumpsEl.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      try {
+        const res = await api('item', { method: 'POST', body: { slug, today: localDate(), ...body } });
+        show(res.item);
+        done?.(res.item);
+      } catch (err) {
+        say(err.message || 'Could not save that.', 'error');
+      } finally {
+        bumpsEl.querySelectorAll('button').forEach((b) => (b.disabled = false));
+      }
+    };
+    bumpsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-bump]');
+      if (btn) {
+        send({ bump: btn.dataset.bump, by: Number(btn.dataset.by) }, (item) => {
+          last = { what: btn.dataset.bump, by: Number(btn.dataset.by) };
+          undo.hidden = btn.dataset.bump === 'season'; // a new season can't be stepped back here (use Edit)
+          say(counterText(item) || progressOf(item)?.text || 'Saved.');
+        });
+      } else if (e.target === undo && last) {
+        const { what, by } = last;
+        send({ bump: what, by: -by }, () => { last = null; undo.hidden = true; say('Undone.'); });
+      }
+    });
+  }
   if (section && token()) {
     api('ping').then(() => {
       section.hidden = false;

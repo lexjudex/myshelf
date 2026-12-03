@@ -8,6 +8,7 @@ import { getIdentity } from './crypto.js';
 import { VERSION } from '../version.js';
 import { resolveMentions, mentionedUrls, plainMentions } from './mentions.js';
 import { oneEmoji } from '../../src/lib/emoji.js';
+import { updateText } from '../../src/lib/counters.js';
 import {
   PROTOCOL, SOFTWARE, WELL_KNOWN, INBOX_PATH, SHELF_PATH, MAX_BODY, KINDS,
   cleanSiteUrl, signedHeaders, verifyRequest,
@@ -419,7 +420,7 @@ function safeUrl(v) {
 const MAX_REVIEW = 5000; // characters of your notes sent with each item
 
 /** What a friend (or anyone) sees: items as plain JSON with absolute cover links. */
-function feedItem(row, origin, forFriend, comments = []) {
+function feedItem(row, origin, forFriend, comments = [], { shareUpdates = true } = {}) {
   const it = row.item;
   const abs = (u) => (u && u.startsWith('/') ? origin + u : u || '');
   const out = {
@@ -434,10 +435,15 @@ function feedItem(row, origin, forFriend, comments = []) {
     url: (it.visibility || 'public') === 'public' ? `${origin}/item/${row.slug}/` : null,
     visibility: it.visibility || 'public',
     // Your notes as written (Markdown). Friends' sites show them as plain text, never as HTML.
-    review: String(row.body || '').trim().slice(0, MAX_REVIEW),
+    // Pictures in the notes get your site's address, so friends' sites can show them.
+    review: String(row.body || '').trim().replace(/\]\(\/img\//g, `](${origin}/img/`).slice(0, MAX_REVIEW),
     // Always an array, so a friend's site can tell this one takes comments.
     comments,
   };
+  // The latest play, hours or episode you logged, for friends' feeds ("Season 2, episode 5", "Played 12 times").
+  // Left out when Settings → Your site → "Show my progress on friends' feeds" is off.
+  const update = shareUpdates && it.progressAt ? updateText(it) : null;
+  if (update) out.update = { text: update.slice(0, 120), at: String(it.progressAt).slice(0, 40) };
   if (forFriend) {
     out.owned = it.owned === true;
     out.available = it.owned === true && !it.lentTo;
@@ -463,7 +469,7 @@ export async function shelfFeed(env, request) {
   return {
     software: SOFTWARE, protocol: PROTOCOL, url: origin, name: site.title, owner: site.owner,
     friend: Boolean(friend),
-    items: rows.map((r) => feedItem(r, origin, Boolean(friend), comments.get(r.uid) || [])),
+    items: rows.map((r) => feedItem(r, origin, Boolean(friend), comments.get(r.uid) || [], { shareUpdates: site.shareUpdates !== false })),
   };
 }
 
@@ -863,10 +869,14 @@ async function dropCachedShelf(friendUrl) {
 export async function friendsFeed(env, { limit = 30, fetcher = fetch } = {}) {
   const friends = await publicFriends(env);
   const all = (await Promise.all(friends.map((f) => loadPublicShelf(f, fetcher)))).flat();
-  const when = (i) => (i.status === 'finished' && i.dateFinished) || i.dateStarted || i.dateAdded || '';
+  const base = (i) => String((i.status === 'finished' && i.dateFinished) || i.dateStarted || i.dateAdded || '');
+  // A logged play or episode newer than anything else about the item moves it up the feed, as news.
+  const upd = (i) => (i.update && typeof i.update.text === 'string' && /^\d{4}-\d{2}-\d{2}/.test(String(i.update.at || '')) ? String(i.update.at) : '');
+  const when = (i) => (upd(i).slice(0, 10) > base(i).slice(0, 10) ? upd(i) : base(i));
   return {
     friends,
-    items: all.filter((i) => when(i) && i.title).sort((a, b) => when(b).localeCompare(when(a))).slice(0, limit).map((i) => ({ ...i, date: when(i) })),
+    items: all.filter((i) => when(i) && i.title).sort((a, b) => when(b).localeCompare(when(a))).slice(0, limit)
+      .map((i) => ({ ...i, date: when(i).slice(0, 10), isUpdate: Boolean(upd(i)) && upd(i).slice(0, 10) > base(i).slice(0, 10) })),
   };
 }
 

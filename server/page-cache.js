@@ -19,8 +19,14 @@ const MAX_HTML = 1_500_000; // D1 rows top out at 2 MB
 // Public pages only. Not Manage, the API, covers, federation or the Friends page (friends' shelves change on their sites).
 const CACHEABLE = /^\/(?:$|journal\/?$|shelf\/[^/]+\/?$|type\/[^/]+(?:\/[^/]+)?\/?$|item\/[^/]+\/?$)/;
 
+// Sort and filter choices in the address (?sort=title&players=4, from a shared link) are applied by the page's own
+// script, so the page itself is the same with or without them: those links use the kept page too. Anything else
+// in the address (like ?decor-preview) builds the page fresh.
+const VIEW_PARAMS = /^(?:sort|q|type|status|friend|best|players|time|weight|len|run|se|nw|k|rating|dec|pl|mech|cat|ty)$/;
+const onlyViewParams = (url) => [...url.searchParams.keys()].every((k) => VIEW_PARAMS.test(k));
+
 export function isCacheable(request, url) {
-  return request.method === 'GET' && !url.search && !request.headers.has('authorization') && CACHEABLE.test(url.pathname);
+  return request.method === 'GET' && (!url.search || onlyViewParams(url)) && !request.headers.has('authorization') && CACHEABLE.test(url.pathname);
 }
 
 const key = (url) => `${BUILD}|${url.pathname.replace(/\/?$/, '/')}`;

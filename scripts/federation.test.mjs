@@ -686,3 +686,21 @@ test('journal: notes remember when they last changed; other edits leave it alone
   await saveItem(env, { slug, item: { title: 'Dune', type: 'book', status: 'finished' }, body: '' });
   assert.equal((await getItem(env, slug)).item.notesEditedAt, undefined);
 });
+
+test('progress updates: logged plays reach the shelf feed, unless turned off', async () => {
+  const env = fakeEnv();
+  await saveSite(env, { title: 'S' });
+  await saveItem(env, { item: { title: 'Catan', type: 'boardgame', status: 'finished', plays: 3 }, body: '' });
+  let feed = await fed.shelfFeed(env, new Request('https://s.example/federation/v1/shelf'));
+  assert.equal(feed.items[0].update, undefined, 'a new entry’s plays are not news');
+  await saveItem(env, { slug: 'boardgame-catan', item: { title: 'Catan', type: 'boardgame', status: 'finished', plays: 4 }, body: '', today: '2026-12-02' });
+  const row = await getItem(env, 'boardgame-catan');
+  assert.deepEqual(row.item.activity, [{ d: '2026-12-02', k: 'plays', n: 1 }]);
+  feed = await fed.shelfFeed(env, new Request('https://s.example/federation/v1/shelf'));
+  assert.equal(feed.items[0].update.text, 'Played 4 times');
+  await saveSite(env, { title: 'S', shareUpdates: false });
+  feed = await fed.shelfFeed(env, new Request('https://s.example/federation/v1/shelf'));
+  assert.equal(feed.items[0].update, undefined);
+  await saveSite(env, { title: 'S again' });
+  assert.equal((await fed.shelfFeed(env, new Request('https://s.example/federation/v1/shelf'))).items[0].update, undefined, 'the choice is kept');
+});

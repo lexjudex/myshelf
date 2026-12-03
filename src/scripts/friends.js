@@ -259,6 +259,7 @@ async function loadSite() {
     fillLook(site.theme);
     const pr = siteForm.querySelector(`input[name="progress"][value="${site.progress === 'owner' ? 'owner' : 'public'}"]`);
     if (pr) pr.checked = true;
+    siteForm.shareUpdates.checked = site.shareUpdates !== false;
   } catch (err) {
     $('#site-msg').textContent = err.message;
   }
@@ -407,6 +408,7 @@ siteForm.addEventListener('submit', async (e) => {
   body.types = $$('input[name="types"]:checked', siteForm).map((cb) => cb.value);
   body.theme = readLook();
   body.progress = siteForm.querySelector('input[name="progress"]:checked')?.value || 'public';
+  body.shareUpdates = siteForm.shareUpdates.checked;
   if (!body.types.length) { $('#site-msg').textContent = 'Keep at least one kind of media turned on.'; return; }
   try {
     const { site } = await api('site', { method: 'POST', body });

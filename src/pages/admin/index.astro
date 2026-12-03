@@ -196,6 +196,11 @@ const typesJson = JSON.stringify(TYPES);
                 <label class="look-mode"><input type="radio" name="progress" value="owner" /> Only me <span class="muted small">(when signed in)</span></label>
               </div>
             </fieldset>
+            <fieldset class="span2 progress-vis">
+              <legend>Progress on friends’ feeds</legend>
+              <p class="muted small">When you log a play, add hours or move to the next episode, your friends see it in <em>What Your Friends Are Up To</em> (“Season 2, episode 5”, “Played 12 times”). Only for things they can already see.</p>
+              <label class="check"><input type="checkbox" name="shareUpdates" checked /> <span>Show my progress on friends’ feeds</span></label>
+            </fieldset>
             <fieldset class="span2 look">
               <legend>Look</legend>
               <p class="muted small">How your site looks to visitors. Anyone can still switch light or dark for themselves (bottom of the page, or the phone menu); that choice stays in their browser.</p>
@@ -363,6 +368,8 @@ const typesJson = JSON.stringify(TYPES);
             <fieldset class="span2 progress-field" data-field="progress">
               <legend id="progress-legend">Progress</legend>
               <div class="progress-inputs">
+                <span id="progress-season-label" hidden>Season</span>
+                <input name="progressSeason" type="number" min="1" step="1" inputmode="numeric" aria-labelledby="progress-season-label" hidden />
                 <span id="progress-at-label">Page</span>
                 <input name="progressAt" type="number" min="0" step="1" inputmode="numeric" aria-labelledby="progress-at-label" />
                 <span>of</span>
@@ -373,6 +380,12 @@ const typesJson = JSON.stringify(TYPES);
                 <span id="progress-pct" class="muted small"></span>
               </div>
             </fieldset>
+            <label data-field="plays">Times played
+              <span class="count-field"><input name="plays" type="number" min="0" step="1" inputmode="numeric" placeholder="0" /><button type="button" class="count-step" data-step="plays" data-by="1" aria-label="One more play" title="One more play">+1</button></span>
+            </label>
+            <label data-field="hours">Hours played
+              <span class="count-field"><input name="hoursPlayed" type="number" min="0" step="0.25" inputmode="decimal" placeholder="0" /><button type="button" class="count-step" data-step="hoursPlayed" data-by="1" aria-label="One more hour" title="One more hour">+1</button></span>
+            </label>
             <label class="check span2" data-field="owned"><input type="checkbox" name="owned" /> <span>I own a copy <span class="muted small">(friends can ask to borrow it)</span></span></label>
             <label data-field="lent">Lent to <input name="lentTo" placeholder="Nobody right now" /></label>
             <label data-field="lent">Lent since <span class="date-field"><input name="lentSince" type="date" /><button type="button" class="date-clear" data-clear-date="lentSince" aria-label="Clear lent date" title="Clear date">×</button></span></label>
@@ -397,7 +410,8 @@ const typesJson = JSON.stringify(TYPES);
             <div class="span2 editor-takes" id="editor-takes" hidden></div>
             <label class="span2">
               <span class="label-row">My notes / journal <span class="muted small">(Markdown)</span>
-                <button type="button" class="btn ghost small" id="add-entry">＋ Dated entry</button></span>
+                <button type="button" class="btn ghost small" id="add-entry">＋ Dated entry</button>
+                <button type="button" class="btn ghost small" id="add-note-image" title="Add a picture (it's made smaller first, to save space). You can also paste or drop one into the box.">＋ Picture</button></span>
               <textarea name="body" rows="8" placeholder="What did you think? (type @ to mention a friend)" data-mentions></textarea>
             </label>
             <div class="span2 featured-field">

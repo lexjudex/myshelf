@@ -61,3 +61,7 @@
 /* Only on pages that have the slider (collection, media and "see all" pages). zoom re-lays out the shelf at the
    new size, so rows re-pack to fit more (or fewer) items. */
 body:has(#bgf-size) .bookcase .shelf-3d { zoom: var(--shelf-zoom, 1); }
+/* …but not the info bar that slides out under a row (it sits inside the shelf): undo the zoom so its text stays
+   the same size whatever the slider says. */
+body:has(#bgf-size) .bookcase .shelf-3d .shelf-info { zoom: calc(1 / var(--shelf-zoom, 1)); }
+body:has(#bgf-size) .bookcase .shelf-3d .shelf-info.in-shelf { margin: 0 calc(-12px * var(--shelf-zoom, 1)); }

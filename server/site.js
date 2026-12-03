@@ -87,6 +87,8 @@ export async function saveSite(env, input = {}) {
     // Progress bars (books, TV shows, legacy games): 'public' for everyone, or 'owner' = only in a browser
     // signed in to Manage. (They're hidden from visitors, not removed from the page.)
     progress: input.progress === undefined ? (await getSite(env)).progress : cleanProgress(input.progress),
+    // Plays, hours and episodes you log show up on friends' feeds. On unless turned off.
+    shareUpdates: input.shareUpdates === undefined ? (await getSite(env)).shareUpdates !== false : input.shareUpdates !== false && input.shareUpdates !== 'off',
   };
   await setSetting(env, 'site', site);
   return site;

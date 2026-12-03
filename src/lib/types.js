@@ -75,6 +75,7 @@ export const isLegacy = (item) => item?.type === 'boardgame' && (item.legacy ===
 export const tracksProgress = (item) => item?.type === 'book' || item?.type === 'tv' || isLegacy(item);
 /** The total a new progress entry starts with: pages or episodes from the details. */
 export function progressTotal(item) {
+  if (item?.type === 'tv' && item.progress?.season) return null; // the show's episode count is for all seasons
   const n = parseInt(item?.type === 'book' ? item.details?.pages : item?.type === 'tv' ? item.details?.episodes : '', 10);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
@@ -88,7 +89,7 @@ export function progressOf(item) {
   const pct = of ? Math.max(0, Math.min(100, Math.round((at / of) * 100))) : null;
   const unit = LEGACY_UNITS.includes(p.unit) ? p.unit : 'games';
   const text = item.type === 'book' ? `Page ${at}${of ? ` of ${of}` : ''}`
-    : item.type === 'tv' ? `Episode ${at}${of ? ` of ${of}` : ''}`
+    : item.type === 'tv' ? (p.season ? `Season ${p.season}, episode ${at}${of ? ` of ${of}` : ''}` : `Episode ${at}${of ? ` of ${of}` : ''}`)
     : `${at}${of ? ` of ${of}` : ''} ${at === 1 && !of ? unit.replace(/s$/, '') : unit}`;
   return { at, of, pct, text };
 }

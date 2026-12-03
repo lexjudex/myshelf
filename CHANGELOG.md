@@ -2,6 +2,15 @@
 
 The version number lives in `package.json` and shows in **Manage → Settings → Updates**. Bump it with each release.
 
+## 0.9.10 (Dec 2026)
+
+- **Count your plays, hours and episodes.** Board games have **Times played**, video games have **Hours played**, and TV shows you're watching now have a **Season** next to the episode ("Season 2, episode 5"). Fill them in from the editor (each has a **+1** button), or straight from the item's page when you're signed in: **+1 play**, **+30 min / +1 hour / +2 hours**, or **Next episode / Next season**. Each one saves at once and comes with an **Undo**. Visitors see "Played 12 times" or "42 hours played" on the page and in the shelf info bar. If you give a season's episode count, Next episode moves on to the next season by itself after the last one.
+- **Stats count them too.** The Stats page now shows board game plays, hours of video games and your most-played games of each kind. A year counts what you logged that year (with the buttons, or by raising the number in the editor); All time uses the totals. TV episodes count the ones you logged as you watched, plus whole shows you finished without logging any.
+- **Your progress on friends' feeds.** When you log a play, add hours or move to the next episode, the item moves to the top of your friends' *What Your Friends Are Up To*, with a small line saying where you're at. Only for things they can already see. Don't want that? Untick **Show my progress on friends' feeds** in Manage → Settings → Your site. Friends need 0.9.10 to see the line; on older copies your item still moves up the feed.
+- **Pictures in your notes.** **＋ Picture** next to *My notes* adds a picture where your cursor is. You can also paste or drop one into the box. Pictures are shrunk to at most 1600 pixels and compressed in your browser before they're uploaded, so even big phone photos only take a few hundred KB. They show on the item's page and the Journal, and in friends' feeds. Take one out of your notes and save, and it's deleted from your storage. Backups and moving your site bring them along.
+- **The shelf info bar keeps its size.** The **Size** slider on media and collection pages no longer makes the text in the slide-out info bar bigger or smaller. Its little pointer lines up with the item at every size now too.
+- **Shared links keep your sort and filters, everywhere.** Copy link already kept the sort and filters on media, collection and Journal pages. Now the Friend and Media filters on the Friends page do too. Opening a link with a sort or filter in it also loads as fast as the plain page now, instead of being built from scratch every time.
+
 ## 0.9.9 (Nov 2026)
 
 - **Save a collection as a picture.** Every collection page now has **Save as image** at the bottom, like the Stats page. It makes a tall picture of that shelf in your site's colours, with every item standing cover-out on glossy shelves. A small collection gets big covers, and bigger ones shrink to fit as many as possible, in your shelf order. If a collection is too big to fit, the picture says how many it shows. On a phone it opens the share sheet.

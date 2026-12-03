@@ -2,6 +2,7 @@
 // Restoring is also how you move to a new site (for example from the old Pages version to a Worker):
 // restore the backup on the new site while the old one is still up, and the covers are copied across
 // from the old site's address, a few at a time.
+import { noteImageNames } from './note-images.js';
 import { HttpError } from './util.js';
 import { listItems, putItems, setSetting, getItemByUid } from './db.js';
 import { getCollections, getArrangements, cleanCollections, getLayouts, cleanLayout } from './settings.js';
@@ -77,6 +78,7 @@ export async function restoreCovers(env, { origin, offset = 0, limit = 8 }, fetc
   const items = (await listItems(env)).sort((a, b) => a.slug.localeCompare(b.slug));
   const todo = [
     ...items.flatMap((r) => localCoverPaths(r.item).map((path) => ({ row: r, path }))),
+    ...items.flatMap((r) => noteImageNames(r.body).map((name) => ({ row: r, path: IMG_PREFIX + name }))), // pictures in notes
     ...(await getDecor(env)).map((d) => ({ row: null, path: d.image })), // shelf decorations (always /img/ paths)
   ];
   const slice = todo.slice(offset, offset + limit);

@@ -583,6 +583,12 @@ a.mention:hover { text-decoration: underline; }
 .item-actions[hidden] { display: none; }
 .item-action { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; padding: 6px 14px; border-radius: 999px; border: 1px solid #d2c3a6; background: transparent; color: var(--ink); }
 .item-action:hover { border-color: var(--accent-ink); color: var(--accent-ink); }
+/* Plays and hours, and the quick + buttons under them (signed in only). */
+.item-counter { margin: -6px 0 12px; font-weight: 600; color: var(--ink-soft); }
+.item-bumps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.item-bumps[hidden], .item-bumps [hidden] { display: none; }
+.item-bumps .item-action[disabled] { opacity: 0.55; cursor: progress; }
+.item-bumps .quiet { border-style: dashed; font-weight: 500; }
 
 /* YouTube: widescreen covers, round channel avatars, and the player on video pages */
 .cover[data-type='video'] img { max-width: calc(var(--h) * 1.8); }
@@ -602,3 +608,7 @@ html[data-progress='owner']:not(.signed-in) .si-progress { display: none; }
 .save-picture-btn:hover { filter: brightness(1.08); }
 .save-picture-btn:disabled { opacity: 0.6; cursor: progress; }
 .save-picture-hint { font-size: 0.85rem; color: var(--cream-soft); }
+
+/* Pictures in your notes (＋ Picture in the editor). */
+.prose img { display: block; max-width: 100%; height: auto; max-height: 70vh; margin: 14px 0; border-radius: 10px; }
+.review-img { display: block; max-width: min(100%, 360px); max-height: 260px; height: auto; margin: 8px 0; border-radius: 8px; }

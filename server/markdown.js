@@ -49,6 +49,8 @@ export function normalizeItem(input) {
     const of = Math.floor(Number(p.of));
     item.progress = { at: Math.min(at, 1e6) };
     if (Number.isFinite(of) && of > 0) item.progress.of = Math.min(of, 1e6);
+    const season = Math.floor(Number(p.season));
+    if (Number.isFinite(season) && season > 0) item.progress.season = Math.min(season, 1000);
     if (['games', 'chapters', 'months', 'scenarios', 'missions'].includes(p.unit) && p.unit !== 'games') item.progress.unit = p.unit;
   } else delete item.progress;
   if (item.details && typeof item.details === 'object') {

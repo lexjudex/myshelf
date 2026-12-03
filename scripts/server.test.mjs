@@ -933,6 +933,7 @@ test('page cache: keeps public pages, serves them, clears on changes', async () 
   const get = (p, headers = {}) => [new Request('https://x.dev' + p, { headers }), new URL('https://x.dev' + p)];
   for (const p of ['/', '/journal/', '/shelf/favorites/', '/type/book/', '/type/book/finished/', '/item/book-dune/']) assert.ok(isCacheable(...get(p)), p);
   for (const p of ['/admin/', '/api/save', '/img/a.jpg', '/friends/', '/library.json', '/federation/v1/shelf', '/?decor-preview']) assert.ok(!isCacheable(...get(p)), p);
+  for (const p of ['/type/boardgame/?sort=title&players=4', '/journal/?q=dune&sort=date']) assert.ok(isCacheable(...get(p)), p); // shared filtered views
   assert.ok(!isCacheable(...get('/', { authorization: 'Bearer x' })));
   const url = new URL('https://x.dev/');
   assert.equal(await cachedPage(env, url), null);
@@ -979,4 +980,27 @@ test('ensureSchema never hands one request a migration another request started (
   // A later request must not wait on that stuck promise: it runs (and finishes) its own.
   const done = await Promise.race([ensureSchema(env).then(() => 'ok'), new Promise((r) => setTimeout(() => r('stuck'), 2000))]);
   assert.equal(done, 'ok');
+});
+
+test('pictures in notes: stored, kept while used, deleted when taken out', async () => {
+  const { storeNoteImage, noteImageNames } = await import('../server/note-images.js');
+  const env = fakeEnv();
+  const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 1, 2, 3]).buffer;
+  const url = await storeNoteImage(env, webp, 'image/webp');
+  assert.match(url, /^\/img\/note-[a-z0-9-]+\.webp$/);
+  const name = url.slice(5);
+  assert.ok(env.COVERS._store.has(name));
+  await assert.rejects(storeNoteImage(env, new Uint8Array([1, 2, 3]).buffer, 'image/webp'), /doesn’t look like/);
+  await assert.rejects(storeNoteImage(env, webp, 'text/html'), /isn’t a picture/);
+  assert.deepEqual(noteImageNames(`Hi ![a](${url}) and ![b](${url}) ![c](https://x.example/img/note-zz.webp)`), [name, 'note-zz.webp']);
+
+  const saved = await saveItem(env, { item: { title: 'Pic', type: 'book', status: 'finished' }, body: `Look: ![](${url})` });
+  await saveItem(env, { slug: saved.slug, item: { title: 'Pic', type: 'book', status: 'finished' }, body: `Still: ![](${url}) more words` });
+  assert.ok(env.COVERS._store.has(name), 'kept while the notes still use it');
+  await saveItem(env, { slug: saved.slug, item: { title: 'Pic', type: 'book', status: 'finished' }, body: 'No picture now.' });
+  assert.ok(!env.COVERS._store.has(name), 'deleted once taken out');
+  const url2 = await storeNoteImage(env, webp, 'image/webp');
+  await saveItem(env, { slug: saved.slug, item: { title: 'Pic', type: 'book', status: 'finished' }, body: `![](${url2})` });
+  await deleteItem(env, saved.slug);
+  assert.ok(!env.COVERS._store.has(url2.slice(5)), 'deleted with the item');
 });

@@ -1,9 +1,11 @@
 import { HttpError, slugify, TYPE_KEYS } from './util.js';
 import { normalizeItem } from './markdown.js';
+import { cleanCounters, recordCounters } from '../src/lib/counters.js';
 import { assertSlug } from './paths.js';
 import { getItem, itemExists, listItems, putItem, putItems, removeItem } from './db.js';
 import { downloadImage, storeCover, deleteCover, storedCoverName, aspectOf } from './covers.js';
 import { COPY_FIELDS } from './cover-copies.js';
+import { dropUnusedNoteImages } from './note-images.js';
 import { cleanExpansions, storeExpansionCovers, deleteExpansionCovers } from './expansions.js';
 
 async function uniqueSlug(env, base) {
@@ -44,6 +46,12 @@ export async function saveItem(env, payload) {
     item.dateAdded = item.dateAdded || new Date().toISOString().slice(0, 10);
   }
   for (const [k, v] of Object.entries(item)) if (v == null) delete item[k];
+
+  // Plays, hours and episodes: tidy them, and log what went up (Stats, friends' feeds). The log is the server's.
+  cleanCounters(item);
+  delete item.activity;
+  delete item.progressAt;
+  recordCounters(previous, item, { today: payload.today });
 
   // Remember when the notes themselves last changed (the Journal can sort by it). Other edits don't count.
   const body = String(payload.body || '').trim();
@@ -98,6 +106,7 @@ export async function saveItem(env, payload) {
   if (removeOld) await deleteCover(env, oldStored).catch(() => {});
   for (const [f, old] of oldCopies) if (old && item[f] !== old) await deleteCover(env, old).catch(() => {});
   await deleteExpansionCovers(env, unusedExpansionCovers);
+  if (previous) await dropUnusedNoteImages(env, prevBody, body);
   return { slug, item };
 }
 
@@ -121,5 +130,6 @@ export async function deleteItem(env, slug) {
   await deleteCover(env, row.item.cover).catch(() => {});
   for (const f of Object.values(COPY_FIELDS)) await deleteCover(env, row.item[f]).catch(() => {});
   await deleteExpansionCovers(env, (row.item.expansions || []).map((x) => x.cover));
+  await dropUnusedNoteImages(env, row.body);
   return { slug };
 }

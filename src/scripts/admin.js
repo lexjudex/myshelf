@@ -5,6 +5,7 @@ import { SORTS, sortShelf, inShelf, AUTO_RULES, SHOW_OPTIONS, WITHIN_OPTIONS, RA
 import { openArrange, updateItem as updateArrangeItem } from './arrange.js';
 import Sortable from 'sortablejs';
 import { isLegacy, progressTotal, progressOf } from '../lib/types.js';
+import { bindNoteImages } from './note-images.js';
 import { localDate } from '../lib/dates.js';
 import { drawShareCard, CARD_W, CARD_H } from '../lib/share-card.js';
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -503,6 +504,9 @@ function openEditor(item, slug = null, { notes = false } = {}) {
   form.progressAt.value = prog.at ?? '';
   form.progressOf.value = prog.of ?? '';
   form.progressUnit.value = prog.unit || 'games';
+  form.progressSeason.value = prog.season ?? '';
+  form.plays.value = item.plays ?? '';
+  form.hoursPlayed.value = item.hoursPlayed ?? '';
   syncFields();
   updateFeaturedHint();
   const src = item.source || {};
@@ -555,7 +559,12 @@ form.body.addEventListener('input', () => { if (form.featured.checked) updateFea
 form.cover.addEventListener('input', renderCoverPreview);
 form.type.addEventListener('change', () => { updateCreatorLabel(); renderCoverPreview(); renderExpansionsField(); syncFields(); });
 ['owned', 'legacy'].forEach((n) => form[n].addEventListener('change', syncFields));
-['progressAt', 'progressOf', 'progressUnit'].forEach((n) => form[n].addEventListener('input', syncProgressText));
+['progressAt', 'progressOf', 'progressUnit', 'progressSeason'].forEach((n) => form[n].addEventListener('input', syncFields));
+// +1 next to Times played and Hours played.
+$$('[data-step]', form).forEach((b) => b.addEventListener('click', () => {
+  const input = form[b.dataset.step];
+  input.value = String(Math.max(0, (Number(input.value) || 0) + Number(b.dataset.by)));
+}));
 
 // ───────── only the fields that fit this kind of media and status ─────────
 // Hidden fields aren't saved (see the submit handler), so nothing stale lingers: no "lent to" without a copy,
@@ -573,6 +582,8 @@ function fieldsShown() {
     progress: ['in-progress', 'abandoned'].includes(status) && (type === 'book' || type === 'tv' || (type === 'boardgame' && form.legacy.checked)),
     owned: PHYSICAL.has(type),
     lent: owned,
+    plays: type === 'boardgame' && status !== 'want',
+    hours: type === 'videogame' && status !== 'want',
   };
 }
 // The item as the editor has it now (enough for the progress rules).
@@ -581,7 +592,7 @@ const editorDraft = () => ({
   status: form.status.value,
   legacy: form.legacy.checked,
   details: { ...(state.editing?.extra?.details || {}), ...textToDetails(form.details.value) },
-  progress: { at: form.progressAt.value, of: form.progressOf.value, unit: form.progressUnit.value },
+  progress: { at: form.progressAt.value, of: form.progressOf.value, unit: form.progressUnit.value, season: form.progressSeason.value },
 });
 function syncFields() {
   const shown = fieldsShown();
@@ -590,6 +601,7 @@ function syncFields() {
   $('#progress-legend').textContent = type === 'boardgame' ? 'Campaign progress' : 'Progress';
   $('#progress-at-label').textContent = type === 'book' ? 'Page' : type === 'tv' ? 'Episode' : 'Played';
   form.progressUnit.hidden = type !== 'boardgame';
+  form.progressSeason.hidden = $('#progress-season-label').hidden = type !== 'tv';
   form.progressOf.placeholder = String(progressTotal(editorDraft()) || (type === 'boardgame' ? 'total' : '?'));
   syncProgressText();
 }
@@ -619,6 +631,20 @@ editor.addEventListener('close', () => {
   state.afterSave = null;
   tellParent({ type: 'myshelf:edit-closed' });
 });
+// Pictures in notes: shrunk in the browser, then uploaded (server/note-images.js).
+bindNoteImages({
+  textarea: form.body,
+  button: $('#add-note-image'),
+  say: toast,
+  upload: async (blob) => {
+    const res = await fetch('/api/note-image', { method: 'POST', headers: { authorization: `Bearer ${getToken()}`, 'content-type': blob.type }, body: blob });
+    let data = {};
+    try { data = await res.json(); } catch {}
+    if (res.status === 401) { showLogin('Your token was rejected.'); throw new Error('Unauthorized'); }
+    if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+    return data.url;
+  },
+});
 $('#add-entry').addEventListener('click', () => {
   const date = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const ta = form.body;
@@ -630,6 +656,7 @@ $('#add-entry').addEventListener('click', () => {
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const saveBtn = $('#editor-save');
+  if (form.body.dataset.uploading) { toast('One moment: a picture is still being added to your notes.'); return; }
   const { slug, source, extra } = state.editing;
   const item = {
     ...(slug ? extra : {}), // keep any extra frontmatter fields you added by hand
@@ -656,7 +683,9 @@ form.addEventListener('submit', async (e) => {
     lentSince: form.lentTo.value.trim() ? form.lentSince.value || localDate() : null,
     ...(slug ? {} : { dateAdded: localDate() }), // your date, not the server's (UTC)
     legacy: form.type.value === 'boardgame' && form.legacy.checked,
-    progress: { at: form.progressAt.value, of: form.progressOf.value, unit: form.progressUnit.value },
+    progress: { at: form.progressAt.value, of: form.progressOf.value, unit: form.progressUnit.value, season: form.progressSeason.value },
+    plays: form.plays.value,
+    hoursPlayed: form.hoursPlayed.value,
   };
   delete item.body;
   // Fields hidden for this media and status are left out, so nothing stale is saved.
@@ -667,6 +696,8 @@ form.addEventListener('submit', async (e) => {
   if (!shown.lent) { item.lentTo = ''; item.lentSince = null; }
   if (!shown.progress) delete item.progress;
   if (!shown.legacy) delete item.legacy;
+  if (!shown.plays) delete item.plays;
+  if (!shown.hours) delete item.hoursPlayed;
   if (!slug && !saveBtn.dataset.confirmDup) {
     const norm = (x) => String(x || '').trim().toLowerCase();
     const dup = libraryItems().find((i) =>

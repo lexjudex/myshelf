@@ -2,6 +2,7 @@
 // item, or tap it on a phone). Built when the page renders and kept on the item's slot as JSON (data-info).
 import { TYPES, STATUS_LABEL, isVinyl, isChannel, progressOf, formatDetail, stars } from './types.js';
 import { mentionsPlain } from './mentions.js';
+import { fmtHrs } from './counters.js';
 
 const EXCERPT = 180; // characters of your review shown in the bar (it's clamped to a few lines too)
 
@@ -50,7 +51,10 @@ export function shelfInfo(entry) {
   const d = entry.data || {};
   const t = TYPES[d.type] || TYPES.book;
   const prog = progressOf(d);
-  const fact = keyFact(d);
+  // How much you've played beats a detail from the database.
+  const fact = d.type === 'boardgame' && Number(d.plays) > 0 ? ['Plays', Number(d.plays).toLocaleString('en-US')]
+    : d.type === 'videogame' && Number(d.hoursPlayed) > 0 ? ['Played', fmtHrs(d.hoursPlayed)]
+    : keyFact(d);
   const label = isVinyl(d) ? 'Album' : isChannel(d) ? 'YouTube channel' : t.label;
   const info = {
     l: label,                                // type label
