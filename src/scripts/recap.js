@@ -22,10 +22,21 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
-/** Share files on a phone (the share sheet can post them all at once); returns false if it can't. */
-async function share(files, title) {
+/**
+ * Share files on a phone (the share sheet can post them all at once); returns false if it can't.
+ * Browsers only open the share sheet within a few seconds of a tap. Making a video takes longer, so when the
+ * browser says no (NotAllowedError) this throws a NeedsTap error, and the dialog shows a Share button instead.
+ * save(): the computer way (download), offered next to that button.
+ */
+class NeedsTap extends Error {
+  constructor(files, save) { super('Tap Share to send it'); this.files = files; this.save = save; }
+}
+async function share(files, title, save) {
   if (!isPhone() || !navigator.canShare?.({ files })) return false;
-  try { await navigator.share({ files, title }); } catch (err) { if (err?.name !== 'AbortError') throw err; }
+  try { await navigator.share({ files, title }); } catch (err) {
+    if (err?.name === 'NotAllowedError') throw new NeedsTap(files, save);
+    if (err?.name !== 'AbortError') throw err;
+  }
   return true;
 }
 
@@ -43,11 +54,14 @@ async function saveJpgs(slides, draw, base, onProgress) {
     onProgress((i + 1) / slides.length);
     await new Promise((r) => setTimeout(r, 0));
   }
-  if (await share(files, 'My recap')) return 'Shared.';
-  if (files.length === 1) { download(files[0], files[0].name); return 'Saved.'; }
-  const zip = makeZip(await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }))));
-  download(new Blob([zip], { type: 'application/zip' }), `${base}.zip`);
-  return `Saved ${files.length} pictures in ${base}.zip.`;
+  const saveZip = async () => {
+    if (files.length === 1) { download(files[0], files[0].name); return 'Saved.'; }
+    const zip = makeZip(await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }))));
+    download(new Blob([zip], { type: 'application/zip' }), `${base}.zip`);
+    return `Saved ${files.length} pictures in ${base}.zip.`;
+  };
+  if (await share(files, 'My recap', saveZip)) return 'Shared.';
+  return saveZip();
 }
 
 const HOLD = 0.6; // seconds the last slide stays on at the end
@@ -124,7 +138,9 @@ async function saveVideo(slides, draw, base, onProgress) {
   if (!blob) blob = await recordVideo(slides, draw, onProgress);
   const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
   const file = new File([blob], `${base}.${ext}`, { type: blob.type });
-  if (await share([file], 'My recap')) return 'Shared.';
+  const mb0 = (blob.size / 1048576).toFixed(1);
+  const saveFile = () => { download(file, file.name); return `Saved ${file.name} (${mb0} MB).`; };
+  if (await share([file], 'My recap', saveFile)) return 'Shared.';
   download(file, file.name);
   const mb = (blob.size / 1048576).toFixed(1);
   return ext === 'mp4' ? `Saved ${file.name} (${mb} MB).` : `Saved ${file.name} (${mb} MB). This browser can only make WebM videos; most apps take them, but Chrome or Safari make MP4s.`;
@@ -143,7 +159,7 @@ export function setupRecap(btn, data) {
     sections: new Set(RECAP_SECTIONS.map((s) => s.key)),
     format: 'jpg',
   };
-  let dlg, preview, pctx, slides = [], timing, images = new Map(), playing = true, t0 = 0, raf = 0, busy = false;
+  let dlg, preview, pctx, slides = [], timing, images = new Map(), playing = true, t0 = 0, raf = 0, busy = false, ready = null;
   const draw = () => ({ accent: data.accent, mode: data.mode, owner: data.owner, title: data.title, images });
 
   function build() {
@@ -231,6 +247,10 @@ export function setupRecap(btn, data) {
               <div class="rc-save">
                 <button type="button" class="save-picture-btn rc-go">Save recap</button>
                 <progress class="rc-progress" max="1" value="0" hidden></progress>
+                <span class="rc-ready" hidden>
+                  <button type="button" class="save-picture-btn rc-share">Share</button>
+                  <button type="button" class="save-picture-btn rc-open rc-download">Download</button>
+                </span>
               </div>
               <p class="rc-msg" role="status"></p>
             </div>
@@ -252,7 +272,7 @@ export function setupRecap(btn, data) {
         if (b.dataset.period) state.period = b.dataset.period;
         else if (b.dataset.type) {
           if (state.types.has(b.dataset.type)) { if (state.types.size > 1) state.types.delete(b.dataset.type); } else state.types.add(b.dataset.type);
-        } else if (b.dataset.format) { state.format = b.dataset.format; sync(); return; }
+        } else if (b.dataset.format) { state.format = b.dataset.format; clearReady(); sync(); return; }
         else if (b.classList.contains('rc-play')) {
           const t = ((performance.now() - t0) / 1000) % (timing.total + 1.2);
           playing = !playing;
@@ -263,7 +283,19 @@ export function setupRecap(btn, data) {
         } else if (b.classList.contains('rc-prev')) return jump(-1);
         else if (b.classList.contains('rc-next')) return jump(1);
         else if (b.classList.contains('rc-go')) return save();
+        else if (b.classList.contains('rc-share') && ready) {
+          const r = ready, msg = dlg.querySelector('.rc-msg');
+          navigator.share({ files: r.files, title: 'My recap' }).then(() => { msg.textContent = 'Shared.'; }, (err) => {
+            if (err?.name !== 'AbortError') msg.textContent = `Couldn't share: ${err?.message || err}. Try Download instead.`;
+          });
+          return;
+        } else if (b.classList.contains('rc-download') && ready) {
+          const msg = dlg.querySelector('.rc-msg');
+          Promise.resolve(ready.save()).then((m) => { msg.textContent = m; });
+          return;
+        }
         else return;
+        clearReady();
         sync();
         build();
       });
@@ -271,6 +303,7 @@ export function setupRecap(btn, data) {
         const k = e.target.dataset?.section;
         if (!k) return;
         if (e.target.checked) state.sections.add(k); else state.sections.delete(k);
+        clearReady();
         build();
       });
       dlg.addEventListener('close', () => cancelAnimationFrame(raf));
@@ -278,6 +311,15 @@ export function setupRecap(btn, data) {
     }
     dlg.showModal();
     fontsReady().then(() => { build(); cancelAnimationFrame(raf); frame(); });
+  }
+
+  /** Back to the Save button after an option changes (the file that was ready no longer matches). */
+  function clearReady() {
+    if (!ready) return;
+    ready = null;
+    dlg.querySelector('.rc-ready').hidden = true;
+    dlg.querySelector('.rc-go').hidden = false;
+    dlg.querySelector('.rc-msg').textContent = '';
   }
 
   async function save() {
@@ -298,6 +340,14 @@ export function setupRecap(btn, data) {
       const onProgress = (v) => { bar.value = v; };
       msg.textContent = state.format === 'mp4' ? await saveVideo(slides, draw(), base, onProgress) : await saveJpgs(slides, draw(), base, onProgress);
     } catch (err) {
+      if (err instanceof NeedsTap) {
+        // It's made, but the browser wants a fresh tap before it opens the share sheet.
+        ready = err;
+        dlg.querySelector('.rc-ready').hidden = false;
+        go.hidden = true;
+        msg.textContent = `Your ${state.format === 'mp4' ? 'video is' : 'pictures are'} ready. Tap Share to send ${state.format === 'mp4' ? 'it' : 'them'}, or Download to keep ${state.format === 'mp4' ? 'it' : 'them'}.`;
+        return;
+      }
       msg.textContent = `Couldn't make the recap: ${err?.message || err}`;
       window.myshelfDebug?.add({ message: 'Recap failed', detail: String(err?.stack || err) });
     } finally {

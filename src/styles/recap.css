@@ -31,3 +31,6 @@
   .rc-body { grid-template-columns: 1fr; gap: 16px; }
   .rc-player { width: min(62vw, 260px); margin: 0 auto; }
 }
+.rc-ready { display: inline-flex; gap: 10px; flex-wrap: wrap; }
+.rc-ready[hidden] { display: none; }
+.rc-go[hidden] { display: none; }

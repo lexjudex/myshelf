@@ -2,6 +2,10 @@
 
 The version number lives in `package.json` and shows in **Manage → Settings → Updates**. Bump it with each release.
 
+## 0.9.16 (Dec 2026)
+
+- **Fixed: saving a recap video on a phone said "Must be handling a user gesture".** Phones only open the share sheet for a few seconds after you tap, and making the video takes longer than that. When that happens now, the recap says it's ready and shows a **Share** button (tap it to open the share sheet) and a **Download** button.
+
 ## 0.9.15 (Dec 2026)
 
 - **Recaps: your month or year as a slideshow.** At the bottom of the Stats page, **Make a recap** opens a slideshow of the past month or year (or last calendar month, or the calendar year). Pick which media to include (say, just books and board games) and which slides you want: a title slide, headline numbers, one slide per media type with everything you finished standing on a shelf, when you finished things, favourites, top genres and people, most played games, highlights and a closing slide. Slides with nothing to show are skipped. A preview plays as you change things. Save it as **pictures** (one 1080×1920 JPG per slide, the size of a phone story, in a zip on a computer or straight to the share sheet on a phone) or as an **MP4 video** where each slide animates in. Everything is made on your own device, in your site's colours. Like the rest of the Stats page, only public items count.
