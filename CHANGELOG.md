@@ -2,6 +2,19 @@
 
 The version number lives in `package.json` and shows in **Manage → Settings → Updates**. Bump it with each release.
 
+## 0.9.17 (Dec 2026)
+
+- **Edit each slide of a recap.** Every slide in Make a recap now has an **Edit** button. It pauses the preview on that slide, so you see your changes as you make them:
+  - **Title:** write your own heading ("Cozy November"), and turn the cover pictures or the "4 books · 3 movies" line off.
+  - **By the numbers:** pick which numbers show, and turn the chart off.
+  - **Everything I finished:** untick anything you'd rather leave off the shelf, and turn the shelf labels off.
+  - **Favourites:** choose which favourites show (the first four ticked), and which highlights.
+  - **Kept coming back to:** turn genres, people or most played games off.
+  - **Closing slide:** write your own heading, and leave off the link to your site.
+- **The preview's arrows work.** ‹ and › go to the previous or next slide, playing or paused, and pausing now really stops the preview.
+- **Longer slides in recap videos.** With five slides instead of fourteen, each stays on longer (about 4 seconds), so a recap video runs about 20 seconds.
+- **The Stats page's Save as image button is gone.** Make a recap does the same and more. Collection pages keep their Save as image.
+
 ## 0.9.16 (Dec 2026)
 
 - **Shorter recaps: five slides.** A recap is now five slides instead of up to fourteen, so it fits a carousel post and the video runs about 15 seconds. The slides are: a **title**; **by the numbers**, with the chart of when you finished things underneath; **everything I finished**, all on one bookcase with a label for each type of media on the shelf; **favourites**, with your highlights (first, most recent, longest book) below them; and **what I kept coming back to**, with your top genres, the people you came back to and your most played games. The closing slide is still there, switched off to begin with. Tick it under Slides if you want it.

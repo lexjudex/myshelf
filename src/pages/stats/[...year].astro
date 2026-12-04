@@ -58,21 +58,11 @@ const tipFor = (t) => {
   return `${monthName(t.label)}: ${t.count} finished${parts.length ? ` (${parts.join(', ')})` : ''}`;
 };
 
-// For "Save image": what the picture shows. Covers must be this site's own shelf copies so the canvas can be saved.
-const cardCovers = (s.topRated.length >= 3 ? s.topRated : [...s.finished].reverse()).filter((e) => e.data.shelfCover?.startsWith('/')).slice(0, 6).map((e) => e.data.shelfCover);
-const card = {
-  heading: year == null ? 'All-time stats' : `${year} in review`,
-  owner: site.owner, title: site.title, accent: site.theme.accent, mode: site.theme.mode,
-  tiles: tiles.slice(0, 6), timeline: s.timeline.map((t) => [t.label, t.count]), covers: cardCovers,
-  types: s.byType.slice(0, 4).map((t) => `${t.count} ${typeWord(t.type, t.count)}`),
-  host: (() => { try { return new URL(site.url || Astro.url.origin).host; } catch { return ''; } })(),
-  file: `myshelf-${year ?? 'all-time'}.png`,
-};
-
 // For "Make a recap": the items of the last ~13 months, so the browser can make a month or year recap.
 const recap = {
   items: recapPayload(entries, new Date().toISOString().slice(0, 10)),
-  owner: site.owner, title: site.title, accent: site.theme.accent, mode: site.theme.mode, host: card.host,
+  owner: site.owner, title: site.title, accent: site.theme.accent, mode: site.theme.mode,
+  host: (() => { try { return new URL(site.url || Astro.url.origin).host; } catch { return ''; } })(),
 };
 ---
 <Base title={heading} description={s.count ? `${s.count} finished${year ? ` in ${year}` : ''}: ${s.byType.map((t) => `${t.count} ${typeWord(t.type, t.count)}`).join(', ')}.` : undefined}>
@@ -205,24 +195,15 @@ const recap = {
         </section>
       )}
 
-      <section class="save-picture">
-        {recap.items.length > 0 && <button type="button" class="save-picture-btn rc-open" id="st-recap">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>
-          Make a recap
-        </button>}
-        <button type="button" class="save-picture-btn" id="st-save">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-          Save as image
-        </button>
-        <span class="save-picture-hint" id="st-save-msg" role="status">A picture of this {year == null ? 'page' : 'year'} to post or send.</span>
-      </section>
-      <script type="application/json" id="st-card" set:html={JSON.stringify(card).replace(/</g, '\\u003c')} />
     </>
   )}
-  {recap.items.length > 0 && s.count === 0 && !s.plays && !s.gameHours && !s.episodes && (
+  {recap.items.length > 0 && (
     <section class="save-picture">
-      <button type="button" class="save-picture-btn rc-open" id="st-recap">Make a recap</button>
-      <span class="save-picture-hint">Pictures or a video of your past month or year.</span>
+      <button type="button" class="save-picture-btn" id="st-recap">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>
+        Make a recap
+      </button>
+      <span class="save-picture-hint">Pictures or a video of your past month or year, to post or send.</span>
     </section>
   )}
   {recap.items.length > 0 && <script type="application/json" id="st-recap-data" set:html={JSON.stringify(recap).replace(/</g, '\\u003c')} />}
@@ -230,8 +211,6 @@ const recap = {
 </Base>
 
 <script>
-  import { drawYearCard, YEAR_CARD_W, YEAR_CARD_H } from '../../lib/year-card.js';
-  import { savePictureButton, loadImages } from '../../scripts/save-picture.js';
   import { setupRecap } from '../../scripts/recap.js';
 
   // "Make a recap": a slideshow of the past month or year, as pictures or a video.
@@ -255,20 +234,6 @@ const recap = {
     c.addEventListener('focus', () => show(c));
     c.addEventListener('mouseleave', hide);
     c.addEventListener('blur', hide);
-  });
-
-  // "Save as image": draw the year on a canvas here in the browser and download it (or share it on phones).
-  const data = JSON.parse(document.getElementById('st-card')?.textContent || '{}');
-  savePictureButton(document.getElementById('st-save') as HTMLButtonElement | null, {
-    file: data.file, title: data.heading, msg: document.getElementById('st-save-msg'),
-    make: async () => {
-      const images = await loadImages(data.covers || []);
-      const canvas = document.createElement('canvas');
-      canvas.width = YEAR_CARD_W;
-      canvas.height = YEAR_CARD_H;
-      drawYearCard(canvas.getContext('2d')!, { ...data, covers: (data.covers || []).map((s: string) => images.get(s)).filter(Boolean) });
-      return canvas;
-    },
   });
 </script>
 

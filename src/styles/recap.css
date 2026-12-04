@@ -17,9 +17,9 @@
 .rc-opts legend { padding: 0; margin-bottom: 8px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--cream-soft); }
 .rc-opts .bgf-chip.rc-dim:not(.on) { opacity: 0.5; }
 .rc-opts .bgf-chip.rc-dim.on { border-style: dashed; }
-.rc-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 14px; font-size: 0.9rem; }
-.rc-checks label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.rc-checks input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+
+
 .rc-hint { margin: 8px 0 0; font-size: 0.82rem; color: var(--cream-soft); }
 .rc-count { margin: 0 0 12px; font-size: 0.88rem; color: var(--cream-soft); }
 .rc-save { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -34,3 +34,23 @@
 .rc-ready { display: inline-flex; gap: 10px; flex-wrap: wrap; }
 .rc-ready[hidden] { display: none; }
 .rc-go[hidden] { display: none; }
+/* Slides list with an Edit button on each, and the panel it opens. */
+.rc-slides { display: grid; gap: 2px; }
+.rc-slide { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.rc-slide label { flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.92rem; }
+.rc-slide input, .rc-editor input[type='checkbox'] { accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+.rc-edit { font: inherit; font-size: 0.8rem; font-weight: 600; padding: 5px 14px; border-radius: 999px; cursor: pointer; background: transparent; color: var(--cream-soft); border: 1px solid color-mix(in srgb, var(--cream) 18%, transparent); }
+.rc-edit:hover, .rc-edit[aria-expanded='true'] { color: var(--accent); border-color: var(--accent); }
+.rc-editor { margin: 2px 0 10px 24px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--cream) 5%, transparent); display: grid; gap: 8px; font-size: 0.88rem; }
+.rc-editor[hidden] { display: none; }
+.rc-editor .rc-hint { margin: 0; }
+.rc-opt { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.rc-opt.rc-off span { opacity: 0.55; }
+.rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 14px; }
+.rc-list { display: grid; gap: 6px; max-height: 240px; overflow-y: auto; padding-right: 4px; }
+.rc-sub { margin: 4px 0 0; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cream-soft); }
+.rc-stars { color: var(--accent); font-size: 0.8rem; margin-left: 4px; }
+.rc-text { display: grid; gap: 4px; }
+.rc-text span { font-size: 0.8rem; color: var(--cream-soft); }
+.rc-text input { font: inherit; font-size: 16px; padding: 8px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--cream) 22%, transparent); background: var(--wall); color: var(--cream); }
+.rc-text input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }

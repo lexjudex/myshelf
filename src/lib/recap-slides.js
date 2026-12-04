@@ -1,7 +1,7 @@
 // Recaps: draws one slide (or one frame of the video) on a canvas, 1080×1920 like a phone story.
 // Every part of a slide comes in with a short animation. `time` is seconds since the slide started; pass
 // Infinity (the default) for the finished slide, which is what the JPG pictures use.
-// Drawn in the site's colours, like the year-in-review picture (year-card.js) and the shelf picture (shelf-card.js).
+// Drawn in the site's colours, like the collection picture (shelf-card.js).
 import { TYPES } from './types.js';
 import { placeholder } from './shelf-card.js';
 
@@ -9,7 +9,7 @@ export const RECAP_W = 1080;
 export const RECAP_H = 1920;
 export const RECAP_FPS = 30;
 export const FADE = 0.4;              // seconds two slides overlap in the video
-const LEN = { intro: 2.8, numbers: 3.4, shelf: 3.2, favourites: 3.4, highlights: 2.9, repeats: 3.2, outro: 3 };
+const LEN = { intro: 3.6, numbers: 4.6, shelf: 4.2, favourites: 4.6, highlights: 4, repeats: 4.4, outro: 3.6 };
 
 const FONT = '"Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
 const LEFT = 84, MAXW = RECAP_W - LEFT * 2;
@@ -209,7 +209,7 @@ function plank(ctx, x, y, w) {
 }
 
 /** Groups standing on glossy shelves inside a dark case, rising in one after another. Returns how many fit. */
-function bookcase(ctx, c, groups, images, top, bottom, time, delay = 0.25) {
+function bookcase(ctx, c, groups, images, top, bottom, time, delay = 0.25, labels = true) {
   const caseX = 44, caseW = RECAP_W - 88, inner = caseW - 64;
   const { h, rows } = layoutGroups(groups, inner, bottom - top - 30);
   const maxS = Math.max(1, ...groups.flatMap((g) => g.items).map((i) => i.s));
@@ -237,7 +237,7 @@ function bookcase(ctx, c, groups, images, top, bottom, time, delay = 0.25) {
       ctx.fillStyle = 'rgba(244,237,225,0.8)';
       ctx.font = `700 16px ${FONT}`;
       try { ctx.letterSpacing = '2px'; } catch {}
-      for (const l of row.labels) ctx.fillText(l.text.toUpperCase(), x0 + l.x, plankY + 17);
+      if (labels) for (const l of row.labels) ctx.fillText(l.text.toUpperCase(), x0 + l.x, plankY + 17);
       try { ctx.letterSpacing = '0px'; } catch {}
     }, 0);
   });
@@ -333,23 +333,25 @@ const DRAW = {
         cover(ctx, it, images, -w / 2, -h / 2, w, h, 6);
         ctx.restore();
       }
-    } else {
+    } else if (!sl.plain) {
       enter(ctx, prog(time, 0.1), () => {
         ctx.fillStyle = `${c.accent}33`;
         ctx.beginPath(); ctx.arc(RECAP_W / 2, 800, 260, 0, Math.PI * 2); ctx.fill();
       });
     }
-    enter(ctx, prog(time, 0.6, 0.7), () => {
+    // Without covers the heading sits in the middle of the slide.
+    const hy = sl.plain ? 960 : 1290;
+    enter(ctx, prog(time, sl.plain ? 0.2 : 0.6, 0.7), () => {
       ctx.fillStyle = c.ink;
       const size = fit(ctx, sl.heading, 800, 150, 80, MAXW);
       ctx.textAlign = 'center';
-      ctx.fillText(sl.heading, RECAP_W / 2, 1290);
+      ctx.fillText(clip(ctx, sl.heading, MAXW), RECAP_W / 2, hy);
       ctx.fillStyle = c.accent;
       ctx.font = `700 46px ${FONT}`;
-      ctx.fillText(clip(ctx, sl.range, MAXW), RECAP_W / 2, 1290 + size * 0.5 + 30);
+      ctx.fillText(clip(ctx, sl.range, MAXW), RECAP_W / 2, hy + size * 0.5 + 30);
       ctx.fillStyle = c.soft;
       ctx.font = `500 38px ${FONT}`;
-      wrap(ctx, sl.summary.join(' · '), MAXW, 3).forEach((l, i) => ctx.fillText(l, RECAP_W / 2, 1290 + size * 0.5 + 110 + i * 54));
+      wrap(ctx, sl.summary.join(' · '), MAXW, 3).forEach((l, i) => ctx.fillText(l, RECAP_W / 2, hy + size * 0.5 + 110 + i * 54));
       ctx.textAlign = 'left';
     });
   },
@@ -399,7 +401,7 @@ const DRAW = {
     enter(ctx, prog(time, 0.05), () => label(ctx, c, sl.heading, LEFT, 290));
     heading(ctx, c, sl.line, sl.extra, time, 390);
     const total = sl.groups.reduce((n, g) => n + g.items.length, 0);
-    const shown = bookcase(ctx, c, sl.groups, images, 500, 1700, time);
+    const shown = bookcase(ctx, c, sl.groups, images, 500, 1700, time, 0.25, sl.labels !== false);
     if (shown < total) {
       enter(ctx, prog(time, 1.1), () => {
         ctx.fillStyle = c.soft;

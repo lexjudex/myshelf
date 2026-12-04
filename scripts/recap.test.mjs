@@ -97,3 +97,41 @@ test('makeZip writes a zip the reader can open', async () => {
   const zip = makeZip([{ name: 'a.txt', data: enc.encode('hello') }, { name: 'ü/b.txt', data: enc.encode('world') }]);
   assert.deepEqual(await unzipText(zip), [{ name: 'a.txt', text: 'hello' }, { name: 'ü/b.txt', text: 'world' }]);
 });
+
+test('Edit buttons: what each slide shows', () => {
+  const base = { from: '2026-11-05', to: '2026-12-04', heading: 'My month', host: 'x.dev', sections: ['intro', 'numbers', 'shelf', 'favourites', 'repeats', 'outro'] };
+  const { options } = buildRecap(items, base);
+  assert.deepEqual(options.numbers.tiles.map((t) => t.k), ['count', 'pages', 'movies', 'plays', 'rating']);
+  assert.deepEqual(options.shelf.items.map((i) => i.id), ['Children of Dune', 'Dune', 'Arrival']);
+  assert.deepEqual(options.favourites.items.filter((i) => i.on).map((i) => i.id), ['Arrival', 'Dune', 'Children of Dune']);
+  assert.deepEqual(options.repeats, { genres: true, people: true, games: true });
+
+  const { slides } = buildRecap(items, { ...base, edits: {
+    intro: { heading: 'Cozy November', covers: false, summary: false },
+    numbers: { hide: ['pages', 'rating'], chart: false },
+    shelf: { hide: ['Dune'], labels: false },
+    favourites: { hide: ['Arrival'], notes: ['first'] },
+    repeats: { genres: false, games: false },
+    outro: { heading: 'See you in December', link: false },
+  } });
+  const by = Object.fromEntries(slides.map((s) => [s.section, s]));
+  assert.equal(by.intro.heading, 'Cozy November');
+  assert.deepEqual([by.intro.items.length, by.intro.summary.length, by.intro.plain], [0, 0, true]);
+  assert.deepEqual(by.numbers.tiles.map((t) => t.k), ['count', 'movies', 'plays']);
+  assert.equal(by.numbers.bars, undefined);
+  assert.deepEqual(by.shelf.groups.flatMap((g) => g.items.map((i) => i.t)), ['Children of Dune', 'Arrival']);
+  assert.equal(by.shelf.labels, false);
+  assert.equal(by.shelf.line, 'Finished 3 things', 'the count stays the same');
+  assert.deepEqual(by.favourites.items.map((i) => i.t), ['Dune', 'Children of Dune']);
+  assert.deepEqual(by.favourites.notes.map((n) => n.key), ['last']);
+  assert.deepEqual([by.repeats.genres.length, by.repeats.games.length, by.repeats.creators.map((c) => c.name)], [0, 0, ['Frank Herbert']]);
+  assert.deepEqual([by.outro.heading, by.outro.host], ['See you in December', '']);
+
+  // Hide every tile and the chart, every favourite and highlight, every section of Kept coming back to: those slides go.
+  const gone = buildRecap(items, { ...base, edits: {
+    numbers: { hide: ['count', 'pages', 'movies', 'plays', 'rating'], chart: false },
+    favourites: { hide: ['Arrival', 'Dune', 'Children of Dune'], notes: ['first', 'last'] },
+    repeats: { genres: false, people: false, games: false },
+  } }).slides;
+  assert.deepEqual(gone.map((s) => s.kind), ['intro', 'shelf', 'outro']);
+});

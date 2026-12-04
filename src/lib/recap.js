@@ -89,25 +89,49 @@ const card = (e, extra = {}) => ({ ...shelfCardItem(e.data), id: e.id, r: typeof
 const num = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) && n > 0 ? n : 0; };
 
 /**
- * Work out the slides. opts: { from, to, heading, types: [type keys], sections: [section keys], owner, title, host }
- * Returns { stats, slides: [{ kind, ... }] }. Sections with nothing to show are left out.
+ * Work out the slides. opts: { from, to, heading, types: [type keys], sections: [section keys], owner, title, host,
+ * edits }. edits, per slide, is what someone changed with that slide's Edit button:
+ *   intro:      { heading, summary: false, covers: false }
+ *   numbers:    { hide: [tile keys], chart: false }
+ *   shelf:      { hide: [item ids], labels: false }
+ *   favourites: { hide: [item ids], notes: [note keys to hide] }
+ *   repeats:    { genres: false, people: false, games: false }
+ *   outro:      { heading, link: false }
+ * Returns { stats, slides: [{ kind, section, ... }], options } where options lists, per slide, what its editor can
+ * offer for this period (the tiles, the items, the favourites to choose from). Slides with nothing to show are
+ * left out.
  */
 export function buildRecap(entries, opts) {
   const types = Array.isArray(opts.types) && opts.types.length ? opts.types : TYPE_KEYS;
   const on = new Set(opts.sections || RECAP_DEFAULT);
+  const ed = opts.edits || {};
+  const edit = (k) => ed[k] || {};
   const s = computeStats(entries, null, { from: opts.from, to: opts.to, types });
   const range = rangeText(opts.from, opts.to);
   const slides = [];
+  const options = {};
   const anything = s.count || s.plays || s.gameHours || s.episodes;
   const coverPool = (s.topRated.length >= 3 ? [...s.topRated, ...[...s.finished].reverse().filter((e) => !s.topRated.includes(e))] : [...s.finished].reverse());
   const ofType = (type) => s.finished.filter((e) => e.data.type === type);
   const summary = s.byType.map((t) => `${t.count} ${typeWord(t.type, t.count, ofType(t.type))}`);
 
-  if (on.has('intro')) slides.push({ kind: 'intro', heading: opts.heading || 'My recap', range, summary, items: coverPool.slice(0, 7).map((e) => card(e)) });
+  // Title
+  {
+    const e = edit('intro');
+    const heading = String(e.heading || '').trim() || opts.heading || 'My recap';
+    options.intro = { heading: opts.heading || 'My recap' };
+    if (on.has('intro')) {
+      slides.push({
+        kind: 'intro', section: 'intro', heading, range, summary: e.summary === false ? [] : summary,
+        items: e.covers === false ? [] : coverPool.slice(0, 7).map((x) => card(x)), plain: e.covers === false,
+      });
+    }
+  }
 
   // By the numbers: the headline tiles, and a small chart of when things were finished.
-  if (on.has('numbers') && anything) {
-    let tiles = [
+  if (anything) {
+    const e = edit('numbers');
+    const all = [
       { n: s.count, f: 'int', l: 'finished', k: 'count' },
       s.started && { n: s.started, f: 'int', l: 'started', k: 'started' },
       s.pages && { n: s.pages, f: 'int', l: 'pages read', k: 'pages' },
@@ -117,52 +141,99 @@ export function buildRecap(entries, opts) {
       s.plays && { n: s.plays, f: 'int', l: s.plays === 1 ? 'board game play' : 'board game plays', k: 'plays' },
       s.avgRating != null && { n: s.avgRating, f: 'stars', l: 'average rating', k: 'rating' },
     ].filter(Boolean);
-    const chart = s.count > 1 && s.timeline.length > 1;
+    const hasChart = s.count > 1 && s.timeline.length > 1;
+    const chart = hasChart && e.chart !== false;
+    let tiles = all.filter((t) => !(e.hide || []).includes(t.k));
     // With the chart there's room for six tiles: keep the ones that say the most, in their usual order.
     if (chart && tiles.length > 6) {
       const keep = new Set(['count', 'rating', 'pages', 'movies', 'episodes', 'plays', 'hours', 'started'].filter((k) => tiles.some((t) => t.k === k)).slice(0, 6));
       tiles = tiles.filter((t) => keep.has(t.k));
     }
-    slides.push({
-      kind: 'numbers', heading: 'By the numbers', range, tiles,
-      ...(chart && { bars: s.timeline.map((b) => ({ l: b.label, n: b.count })), busiest: s.busiest?.label || '', weekly: s.timeline.length <= 6 }),
-    });
+    options.numbers = { tiles: all.map((t) => ({ k: t.k, l: t.l })), chart: hasChart, max: chart ? 6 : 8 };
+    if (on.has('numbers') && (tiles.length || chart)) {
+      slides.push({
+        kind: 'numbers', section: 'numbers', heading: 'By the numbers', range, tiles,
+        ...(chart && { bars: s.timeline.map((b) => ({ l: b.label, n: b.count })), busiest: s.busiest?.label || '', weekly: s.timeline.length <= 6 }),
+      });
+    }
   }
 
   // Everything finished, on one bookcase: a shelf (or more) per media type, biggest type first.
-  if (on.has('shelf') && s.count) {
-    const groups = s.byType.map((t) => ({ type: t.type, label: TYPES[t.type].plural, count: t.count, items: ofType(t.type).reverse().map((e) => card(e)) }));
-    slides.push({ kind: 'shelf', heading: 'Everything I finished', line: `Finished ${s.count} ${s.count === 1 ? 'thing' : 'things'}`, extra: '', groups });
+  if (s.count) {
+    const e = edit('shelf');
+    const hide = new Set(e.hide || []);
+    options.shelf = { items: s.byType.flatMap((t) => ofType(t.type).reverse().map((x) => ({ id: x.id, t: x.data.title, ty: t.type }))) };
+    const groups = s.byType.map((t) => {
+      const items = ofType(t.type).reverse().filter((x) => !hide.has(x.id)).map((x) => card(x));
+      return { type: t.type, label: TYPES[t.type].plural, count: items.length, items };
+    }).filter((g) => g.items.length);
+    const shown = groups.reduce((n, g) => n + g.count, 0);
+    if (on.has('shelf') && shown) {
+      slides.push({ kind: 'shelf', section: 'shelf', heading: 'Everything I finished', line: `Finished ${s.count} ${s.count === 1 ? 'thing' : 'things'}`, extra: '', groups, labels: e.labels !== false });
+    }
   }
 
   // Favourites, with the highlights (first, latest, longest book) underneath.
-  if (on.has('favourites')) {
-    const verb = (e) => (TYPES[e.data.type] || TYPES.book).verb.toLowerCase();
+  {
+    const e = edit('favourites');
+    const hide = new Set(e.hide || []);
+    const hideNotes = new Set(e.notes || []);
+    const verb = (x) => (TYPES[x.data.type] || TYPES.book).verb.toLowerCase();
     const day = (d) => { const [, m, dd] = String(d).slice(0, 10).split('-').map(Number); return `${MONTHS[m - 1]} ${dd}`; };
-    const notes = [
-      s.first && { k: 'First up', item: card(s.first), note: `${verb(s.first)} ${day(s.first.data.dateFinished)}` },
-      s.last && s.last !== s.first && { k: 'Most recent', item: card(s.last), note: `${verb(s.last)} ${day(s.last.data.dateFinished)}` },
-      s.longestBook && s.longestBook !== s.first && s.longestBook !== s.last && { k: 'Longest book', item: card(s.longestBook), note: `${num(s.longestBook.data.details.pages).toLocaleString('en-US')} pages` },
+    const allNotes = [
+      s.first && { key: 'first', k: 'First up', item: card(s.first), note: `${verb(s.first)} ${day(s.first.data.dateFinished)}` },
+      s.last && s.last !== s.first && { key: 'last', k: 'Most recent', item: card(s.last), note: `${verb(s.last)} ${day(s.last.data.dateFinished)}` },
+      s.longestBook && s.longestBook !== s.first && s.longestBook !== s.last && { key: 'longest', k: 'Longest book', item: card(s.longestBook), note: `${num(s.longestBook.data.details.pages).toLocaleString('en-US')} pages` },
     ].filter(Boolean);
-    if (s.topRated.length) slides.push({ kind: 'favourites', heading: 'Favourites', items: s.topRated.slice(0, 4).map((e) => card(e)), notes: s.count > 1 ? notes : [] });
-    else if (notes.length >= 2) slides.push({ kind: 'highlights', heading: 'Highlights', list: notes });
+    const usable = s.count > 1 ? allNotes : [];
+    const notes = usable.filter((n) => !hideNotes.has(n.key));
+    // Up to four favourites, from the top eight rated. Unticking one lets the next come in.
+    const candidates = s.topRated.slice(0, 8);
+    const picked = candidates.filter((x) => !hide.has(x.id)).slice(0, 4);
+    options.favourites = {
+      items: candidates.map((x) => ({ id: x.id, t: x.data.title, r: x.data.rating, on: picked.includes(x) })),
+      notes: usable.map((n) => ({ key: n.key, l: `${n.k}: ${n.item.t}` })),
+    };
+    if (on.has('favourites')) {
+      if (picked.length) slides.push({ kind: 'favourites', section: 'favourites', heading: 'Favourites', items: picked.map((x) => card(x)), notes });
+      else if (notes.length >= 1 && (candidates.length || notes.length >= 2)) slides.push({ kind: 'highlights', section: 'favourites', heading: 'Highlights', list: notes });
+    }
   }
 
   // What you came back to: genres and people, and the games you played most.
-  if (on.has('repeats') && (s.topGenres.length || s.topCreators.length || s.mostPlayed.length || s.mostHours.length)) {
+  {
+    const e = edit('repeats');
     const played = [
       ...s.mostPlayed.slice(0, 3).map((x) => card(x.e, { n: x.n, u: 'plays' })),
       ...s.mostHours.slice(0, 3).map((x) => card(x.e, { n: Math.round(x.n * 10) / 10, u: 'hours' })),
     ];
     // At most three games: board games first, then at least one video game if there are any.
-    const games = s.mostHours.length && s.mostPlayed.length ? [...played.filter((p) => p.u === 'plays').slice(0, 2), ...played.filter((p) => p.u === 'hours').slice(0, 1)] : played.slice(0, 3);
-    const room = games.length ? 3 : 5;
-    slides.push({ kind: 'repeats', heading: 'What I kept coming back to', genres: s.topGenres.slice(0, room), creators: s.topCreators.slice(0, games.length ? 2 : 4), games });
+    const allGames = s.mostHours.length && s.mostPlayed.length ? [...played.filter((p) => p.u === 'plays').slice(0, 2), ...played.filter((p) => p.u === 'hours').slice(0, 1)] : played.slice(0, 3);
+    const games = e.games === false ? [] : allGames;
+    const genresOn = e.genres !== false && s.topGenres.length > 0, peopleOn = e.people !== false && s.topCreators.length > 0;
+    // Fewer sections on the slide leave room for longer lists.
+    const sections = [genresOn, peopleOn, games.length > 0].filter(Boolean).length;
+    const room = sections === 1 ? 7 : sections === 2 ? 4 : 3;
+    options.repeats = { genres: s.topGenres.length > 0, people: s.topCreators.length > 0, games: allGames.length > 0 };
+    if (on.has('repeats') && sections) {
+      slides.push({
+        kind: 'repeats', section: 'repeats', heading: 'What I kept coming back to',
+        genres: genresOn ? s.topGenres.slice(0, room) : [], creators: peopleOn ? s.topCreators.slice(0, games.length ? 2 : room - 1) : [], games,
+      });
+    }
   }
 
-  if (on.has('outro')) slides.push({ kind: 'outro', heading: anything ? "That's a wrap" : 'A quiet one', range, host: opts.host || '', items: coverPool.slice(0, 5).map((e) => card(e)) });
+  // Closing slide
+  {
+    const e = edit('outro');
+    const auto = anything ? "That's a wrap" : 'A quiet one';
+    options.outro = { heading: auto, link: Boolean(opts.host) };
+    if (on.has('outro')) {
+      slides.push({ kind: 'outro', section: 'outro', heading: String(e.heading || '').trim() || auto, range, host: e.link === false ? '' : opts.host || '', items: coverPool.slice(0, 5).map((x) => card(x)) });
+    }
+  }
 
-  return { stats: s, slides };
+  return { stats: s, slides, options };
 }
 
 /** The cover pictures a set of slides needs (this site's own copies, so the canvas can still be saved). */
