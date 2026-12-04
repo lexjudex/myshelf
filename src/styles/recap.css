@@ -1,0 +1,33 @@
+/* "Make a recap" dialog on the Stats page. */
+.rc-dialog { width: min(920px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); border: 0; border-radius: 16px; padding: 0; background: var(--wall-2); color: var(--cream); box-shadow: 0 30px 70px rgba(0,0,0,0.5); font-family: var(--sans); }
+.rc-dialog::backdrop { background: rgba(8, 8, 10, 0.65); }
+.rc-wrap { padding: 18px 22px 22px; }
+.rc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.rc-head h2 { flex: 1; margin: 0; font-size: 1.2rem; }
+.rc-x { font: inherit; background: none; border: 0; cursor: pointer; color: var(--cream-soft); font-size: 1rem; padding: 4px 8px; border-radius: 6px; }
+.rc-x:hover { background: color-mix(in srgb, var(--cream) 10%, transparent); }
+.rc-body { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 26px; align-items: start; }
+.rc-player canvas { display: block; width: 100%; aspect-ratio: 9 / 16; height: auto; border-radius: 12px; background: #000; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+.rc-controls { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.rc-controls button { font: inherit; width: 36px; height: 32px; border-radius: 999px; cursor: pointer; border: 1px solid color-mix(in srgb, var(--cream) 18%, transparent); background: transparent; color: var(--cream); font-size: 1rem; line-height: 1; }
+.rc-controls button:hover { border-color: var(--accent); color: var(--accent); }
+.rc-controls .rc-play { font-size: 0.75rem; }
+.rc-n { margin-left: auto; font-size: 0.85rem; color: var(--cream-soft); font-variant-numeric: tabular-nums; }
+.rc-opts fieldset { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+.rc-opts legend { padding: 0; margin-bottom: 8px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--cream-soft); }
+.rc-opts .bgf-chip.rc-dim:not(.on) { opacity: 0.5; }
+.rc-opts .bgf-chip.rc-dim.on { border-style: dashed; }
+.rc-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 14px; font-size: 0.9rem; }
+.rc-checks label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.rc-checks input { accent-color: var(--accent); width: 16px; height: 16px; }
+.rc-hint { margin: 8px 0 0; font-size: 0.82rem; color: var(--cream-soft); }
+.rc-count { margin: 0 0 12px; font-size: 0.88rem; color: var(--cream-soft); }
+.rc-save { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.rc-progress { flex: 1; min-width: 120px; height: 8px; accent-color: var(--accent); }
+.rc-msg { margin: 10px 0 0; font-size: 0.88rem; color: var(--cream); min-height: 1.2em; }
+.save-picture-btn.rc-open { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+@media (max-width: 640px) {
+  .rc-wrap { padding: 14px 14px 18px; }
+  .rc-body { grid-template-columns: 1fr; gap: 16px; }
+  .rc-player { width: min(62vw, 260px); margin: 0 auto; }
+}

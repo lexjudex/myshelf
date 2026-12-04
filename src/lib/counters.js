@@ -140,8 +140,12 @@ export function updateText(item) {
 
 /** Sum of one kind of activity, optionally only in one year. */
 export function activityTotal(item, k, year = null) {
+  // year: a number, null (all time), or { from, to } (YYYY-MM-DD, both ends included) for a recap's date range.
+  const inPeriod = year == null ? () => true
+    : typeof year === 'object' ? (d) => String(d).slice(0, 10) >= (year.from || '') && String(d).slice(0, 10) <= (year.to || '9999')
+      : (d) => String(d).slice(0, 4) === String(year);
   return (Array.isArray(item?.activity) ? item.activity : [])
-    .filter((a) => a.k === k && (year == null || String(a.d).slice(0, 4) === String(year)))
+    .filter((a) => a.k === k && inPeriod(a.d))
     .reduce((s, a) => s + (Number(a.n) || 0), 0);
 }
 

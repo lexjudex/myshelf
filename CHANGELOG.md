@@ -2,6 +2,10 @@
 
 The version number lives in `package.json` and shows in **Manage → Settings → Updates**. Bump it with each release.
 
+## 0.9.15 (Dec 2026)
+
+- **Recaps: your month or year as a slideshow.** At the bottom of the Stats page, **Make a recap** opens a slideshow of the past month or year (or last calendar month, or the calendar year). Pick which media to include (say, just books and board games) and which slides you want: a title slide, headline numbers, one slide per media type with everything you finished standing on a shelf, when you finished things, favourites, top genres and people, most played games, highlights and a closing slide. Slides with nothing to show are skipped. A preview plays as you change things. Save it as **pictures** (one 1080×1920 JPG per slide, the size of a phone story, in a zip on a computer or straight to the share sheet on a phone) or as an **MP4 video** where each slide animates in. Everything is made on your own device, in your site's colours. Like the rest of the Stats page, only public items count.
+
 ## 0.9.14 (Dec 2026)
 
 - **New entries start with today's date.** When you add something, the editor still fills in the status, collections and "I own a copy" you used last time for that kind of media. The Started and Finished dates it fills in are now today's date, not the date you used last time.

@@ -82,7 +82,7 @@ function clip(ctx, text, maxW) {
 }
 
 /** A cover with no picture: the type's colour with the title on it, like the shelves draw it. */
-function placeholder(ctx, it, x, y, w, h) {
+export function placeholder(ctx, it, x, y, w, h) {
   const base = (TYPES[it.ty] || TYPES.book).color;
   const g = ctx.createLinearGradient(x, y, x + w, y + h);
   g.addColorStop(0, base);
