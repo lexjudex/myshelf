@@ -4,6 +4,7 @@ The version number lives in `package.json` and shows in **Manage â†’ Settings â†
 
 ## 0.9.16 (Dec 2026)
 
+- **Shorter recaps: five slides.** A recap is now five slides instead of up to fourteen, so it fits a carousel post and the video runs about 15 seconds. The slides are: a **title**; **by the numbers**, with the chart of when you finished things underneath; **everything I finished**, all on one bookcase with a label for each type of media on the shelf; **favourites**, with your highlights (first, most recent, longest book) below them; and **what I kept coming back to**, with your top genres, the people you came back to and your most played games. The closing slide is still there, switched off to begin with. Tick it under Slides if you want it.
 - **Fixed: saving a recap video on a phone said "Must be handling a user gesture".** Phones only open the share sheet for a few seconds after you tap, and making the video takes longer than that. When that happens now, the recap says it's ready and shows a **Share** button (tap it to open the share sheet) and a **Download** button.
 
 ## 0.9.15 (Dec 2026)

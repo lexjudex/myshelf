@@ -1,6 +1,6 @@
 // "Make a recap" on the Stats page: pick a month or a year, the media types and the slides, watch a preview,
 // then save the slides as JPG pictures or as an MP4 video. Everything is drawn and encoded here in the browser.
-import { buildRecap, recapPeriods, recapImages, localDay, RECAP_SECTIONS } from '../lib/recap.js';
+import { buildRecap, recapPeriods, recapImages, localDay, RECAP_SECTIONS, RECAP_DEFAULT } from '../lib/recap.js';
 import { drawRecapSlide, drawRecapFrame, recapTiming, RECAP_W, RECAP_H, RECAP_FPS } from '../lib/recap-slides.js';
 import { TYPES, TYPE_KEYS } from '../lib/types.js';
 import { makeZip } from '../lib/zip.js';
@@ -156,7 +156,7 @@ export function setupRecap(btn, data) {
   const state = {
     period: periods[0].key,
     types: new Set(present),
-    sections: new Set(RECAP_SECTIONS.map((s) => s.key)),
+    sections: new Set(RECAP_DEFAULT),
     format: 'jpg',
   };
   let dlg, preview, pctx, slides = [], timing, images = new Map(), playing = true, t0 = 0, raf = 0, busy = false, ready = null;
@@ -169,7 +169,7 @@ export function setupRecap(btn, data) {
     timing = recapTiming(slides);
     // Which types have something in this period (the others are dimmed).
     for (const el of dlg.querySelectorAll('[data-type]')) {
-      const n = buildRecap(data.items, { ...p, types: [el.dataset.type], sections: ['types'] }).slides.length;
+      const n = buildRecap(data.items, { ...p, types: [el.dataset.type], sections: ['numbers'] }).slides.length;
       el.classList.toggle('rc-dim', !n);
       el.title = n ? '' : `Nothing from ${p.label.toLowerCase()}`;
     }
@@ -234,7 +234,7 @@ export function setupRecap(btn, data) {
                 ${present.map((t) => `<button type="button" class="bgf-chip" data-type="${t}">${esc(TYPES[t].plural)}</button>`).join('')}
               </div></fieldset>
               <fieldset><legend>Slides</legend><div class="rc-checks">
-                ${RECAP_SECTIONS.map((s) => `<label><input type="checkbox" data-section="${s.key}" checked> ${esc(s.label)}</label>`).join('')}
+                ${RECAP_SECTIONS.map((s) => `<label><input type="checkbox" data-section="${s.key}"${s.on ? ' checked' : ''}> ${esc(s.label)}</label>`).join('')}
               </div></fieldset>
               <fieldset><legend>Save as</legend><div class="bgf-chips">
                 <button type="button" class="bgf-chip" data-format="jpg">Pictures (JPG)</button>

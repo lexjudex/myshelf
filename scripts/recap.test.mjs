@@ -56,20 +56,31 @@ test('computeStats over a date range, with a type filter', () => {
   assert.equal(yr.plays, 9);
 });
 
-test('buildRecap picks slides and skips empty ones', () => {
+test('buildRecap makes five slides by default and skips empty ones', () => {
   const { slides } = buildRecap(items, { from: '2026-11-05', to: '2026-12-04', heading: 'My month', host: 'x.dev' });
-  assert.deepEqual(slides.map((s) => s.kind), ['intro', 'numbers', 'type', 'type', 'timeline', 'favourites', 'genres', 'played', 'highlights', 'outro']);
-  const books = slides.find((s) => s.type === 'book');
-  assert.equal(books.line, 'Read 2 books');
-  assert.match(books.extra, /1,132 pages/);
-  assert.deepEqual(slides[1].tiles.map((t) => t.l), ['finished', 'pages read', 'of movies', 'board game plays', 'average rating']);
+  assert.deepEqual(slides.map((s) => s.kind), ['intro', 'numbers', 'shelf', 'favourites', 'repeats']);
+  const [, numbers, shelf, favs, repeats] = slides;
+  assert.deepEqual(numbers.tiles.map((t) => t.l), ['finished', 'pages read', 'of movies', 'board game plays', 'average rating']);
+  assert.equal(numbers.bars.length, 5, 'the chart rides along on the numbers slide');
+  assert.equal(shelf.line, 'Finished 3 things');
+  assert.deepEqual(shelf.groups.map((g) => [g.type, g.count]), [['book', 2], ['movie', 1]]);
+  assert.deepEqual(favs.items.map((i) => i.t), ['Arrival', 'Dune', 'Children of Dune']);
+  assert.deepEqual(favs.notes.map((n) => n.k), ['First up', 'Most recent'], 'longest book is already "First up", so it is left out');
+  assert.equal(repeats.games[0].t, 'Root');
+  assert.equal(repeats.games[0].n, 2);
   assert.deepEqual(recapImages(slides), ['/img/dune.jpg']);
 
-  const only = buildRecap(items, { from: '2026-11-05', to: '2026-12-04', types: ['movie'], sections: ['intro', 'types', 'played'] }).slides;
-  assert.deepEqual(only.map((s) => s.kind), ['intro', 'type'], 'no board games, so no Most played');
+  const withOutro = buildRecap(items, { from: '2026-11-05', to: '2026-12-04', sections: ['intro', 'outro'] }).slides;
+  assert.deepEqual(withOutro.map((s) => s.kind), ['intro', 'outro']);
+
+  const only = buildRecap(items, { from: '2026-11-05', to: '2026-12-04', types: ['movie'] }).slides;
+  assert.deepEqual(only.map((s) => s.kind), ['intro', 'numbers', 'shelf', 'favourites', 'repeats']);
+  assert.deepEqual(only.find((s) => s.kind === 'favourites').notes, [], 'no highlights for a single item');
+  assert.deepEqual(only.find((s) => s.kind === 'repeats').games, [], 'no board games among movies');
+  assert.equal(only.find((s) => s.kind === 'numbers').bars, undefined, 'one thing finished: no chart');
 
   const empty = buildRecap(items, { from: '2020-01-01', to: '2020-01-31' }).slides;
-  assert.deepEqual(empty.map((s) => s.kind), ['intro', 'outro']);
+  assert.deepEqual(empty.map((s) => s.kind), ['intro']);
 });
 
 test('recapPayload keeps recent items and only the fields recaps need', () => {

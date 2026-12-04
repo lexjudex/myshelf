@@ -9,7 +9,7 @@ export const RECAP_W = 1080;
 export const RECAP_H = 1920;
 export const RECAP_FPS = 30;
 export const FADE = 0.4;              // seconds two slides overlap in the video
-const LEN = { intro: 2.8, numbers: 3.2, type: 2.6, timeline: 2.8, favourites: 3, genres: 2.9, played: 2.8, highlights: 2.9, outro: 3 };
+const LEN = { intro: 2.8, numbers: 3.4, shelf: 3.2, favourites: 3.4, highlights: 2.9, repeats: 3.2, outro: 3 };
 
 const FONT = '"Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
 const LEFT = 84, MAXW = RECAP_W - LEFT * 2;
@@ -158,15 +158,45 @@ function pack(items, h, w, maxRows = Infinity) {
   if (row.length) rows.push(row);
   return rows;
 }
-/** The biggest book height (≤ maxH) that fits everything; otherwise as many as fit at the smallest size. */
-export function layoutShelves(items, w, hSpace, maxH = 460, minH = 90) {
-  const maxS = Math.max(1, ...items.map((i) => i.s));
+const GROUP_GAP = 44;   // extra space between two media types sharing a shelf
+
+/**
+ * Pack media-type groups onto shelves of width w at book height h. A type goes on the same shelf as the one
+ * before it when it fits there whole, otherwise it starts a new shelf (and flows on to more if it's long).
+ * Rows: [{ items: [{ it, x }], labels: [{ x, text }] }] with x measured from the left of the shelf.
+ */
+function packGroups(groups, h, w) {
+  const rows = [];
+  let row = null, used = 0;
+  const width = (items) => items.reduce((sum, it) => sum + it.a * it.s * h, 0) + Math.max(0, items.length - 1) * GAP;
+  const newRow = () => { row = { items: [], labels: [] }; rows.push(row); used = 0; };
+  for (const g of groups) {
+    const fitsWhole = row && used + GROUP_GAP + width(g.items) <= w;
+    if (!fitsWhole) newRow(); else used += GROUP_GAP;
+    let first = true;
+    for (const it of g.items) {
+      const iw = it.a * it.s * h;
+      if (row.items.length && !first && used + GAP + iw > w) newRow();
+      else if (!first) used += GAP;
+      if (first) row.labels.push({ x: used, text: `${g.label} · ${g.count}` });
+      row.items.push({ it, x: used });
+      used += iw;
+      first = false;
+    }
+  }
+  return rows;
+}
+
+/** The biggest book height that fits every group in the space; else as many as fit at the smallest size. */
+export function layoutGroups(groups, w, hSpace, maxH = 420, minH = 64) {
+  const all = groups.flatMap((g) => g.items);
+  const maxS = Math.max(1, ...all.map((i) => i.s));
   const rowsFor = (h) => Math.max(1, Math.floor(hSpace / (h * maxS + HEADROOM + PLANK)));
   for (let h = maxH; h >= minH; h -= 4) {
-    const rows = pack(items, h, w);
+    const rows = packGroups(groups, h, w);
     if (rows.length <= rowsFor(h)) return { h, rows };
   }
-  return { h: minH, rows: pack(items, minH, w, rowsFor(minH)) };
+  return { h: minH, rows: packGroups(groups, minH, w).slice(0, rowsFor(minH)) };
 }
 
 function plank(ctx, x, y, w) {
@@ -178,11 +208,11 @@ function plank(ctx, x, y, w) {
   ctx.fillRect(x, y, w, PLANK);
 }
 
-/** Items standing on glossy shelves inside a dark case, rising in one after another. */
-function bookcase(ctx, c, items, images, top, bottom, time, delay = 0.25) {
+/** Groups standing on glossy shelves inside a dark case, rising in one after another. Returns how many fit. */
+function bookcase(ctx, c, groups, images, top, bottom, time, delay = 0.25) {
   const caseX = 44, caseW = RECAP_W - 88, inner = caseW - 64;
-  const { h, rows } = layoutShelves(items, inner, bottom - top - 30);
-  const maxS = Math.max(1, ...items.map((i) => i.s));
+  const { h, rows } = layoutGroups(groups, inner, bottom - top - 30);
+  const maxS = Math.max(1, ...groups.flatMap((g) => g.items).map((i) => i.s));
   const rowH = h * maxS + HEADROOM + PLANK;
   const caseH = Math.min(bottom - top, rows.length * rowH + 30);
   const caseY = top + Math.round((bottom - top - caseH) / 2);
@@ -191,25 +221,96 @@ function bookcase(ctx, c, items, images, top, bottom, time, delay = 0.25) {
     roundRect(ctx, caseX, caseY, caseW, caseH, 20);
     ctx.fill();
   }, 0);
-  const shown = rows.reduce((n, r) => n + r.length, 0);
+  const shown = rows.reduce((n, r) => n + r.items.length, 0);
   let k = 0;
   rows.forEach((row, r) => {
     const plankY = caseY + 15 + (r + 1) * rowH - PLANK;
-    const used = row.reduce((s, i) => s + items[i].a * items[i].s * h, 0) + (row.length - 1) * GAP;
-    let x = caseX + 32 + (inner - used) / 2;
-    for (const i of row) {
-      const it = items[i];
+    const x0 = caseX + 32;
+    for (const { it, x } of row.items) {
       const ih = h * it.s, iw = ih * it.a;
-      const d = delay + Math.min(k * 0.06, (0.8 * k) / Math.max(1, shown));
-      const xx = x;
-      enter(ctx, prog(time, d, 0.5), () => cover(ctx, it, images, xx, plankY - ih, iw, ih, 3), 60);
-      x += iw + GAP;
+      const d = delay + Math.min(k * 0.05, (0.8 * k) / Math.max(1, shown));
+      enter(ctx, prog(time, d, 0.5), () => cover(ctx, it, images, x0 + x, plankY - ih, iw, ih, 3), 60);
       k++;
     }
-    enter(ctx, prog(time, delay - 0.1, 0.5), () => plank(ctx, caseX, plankY, caseW), 0);
+    enter(ctx, prog(time, delay - 0.1, 0.5), () => {
+      plank(ctx, caseX, plankY, caseW);
+      ctx.fillStyle = 'rgba(244,237,225,0.8)';
+      ctx.font = `700 16px ${FONT}`;
+      try { ctx.letterSpacing = '2px'; } catch {}
+      for (const l of row.labels) ctx.fillText(l.text.toUpperCase(), x0 + l.x, plankY + 17);
+      try { ctx.letterSpacing = '0px'; } catch {}
+    }, 0);
   });
-  return { shown, bottom: caseY + caseH };
+  return shown;
 }
+
+/** A small label in capitals, like "TOP GENRES". */
+function label(ctx, c, text, x, y) {
+  ctx.fillStyle = c.accent;
+  ctx.font = `800 30px ${FONT}`;
+  try { ctx.letterSpacing = '3px'; } catch {}
+  ctx.fillText(text.toUpperCase(), x, y);
+  try { ctx.letterSpacing = '0px'; } catch {}
+}
+
+/** Column chart of when things were finished, between top and bottom (labels go under bottom). */
+function bars(ctx, c, sl, top, bottom, time, delay) {
+  const list = sl.bars, n = list.length;
+  const cw = MAXW / n, bw = Math.min(80, cw * 0.62), max = Math.max(1, ...list.map((b) => b.n));
+  enter(ctx, prog(time, delay - 0.05, 0.4), () => {
+    ctx.fillStyle = c.panel.replace(/0\.05+\)/, '0.2)');
+    ctx.fillRect(LEFT, bottom, MAXW, 3);
+  }, 0);
+  list.forEach((b, i) => {
+    const p = prog(time, delay + i * (0.6 / n), 0.7);
+    const full = b.n ? Math.max(8, (b.n / max) * (bottom - top - 50)) : 4;
+    const h = full * p, x = LEFT + i * cw + (cw - bw) / 2;
+    ctx.fillStyle = b.l === sl.busiest ? c.accent : `${c.accent}99`;
+    roundRect(ctx, x, bottom - h, bw, h, Math.min(8, h / 2));
+    ctx.fill();
+    ctx.textAlign = 'center';
+    if (b.n && p > 0.6) {
+      ctx.fillStyle = c.ink;
+      ctx.font = `800 ${n > 8 ? 26 : 32}px ${FONT}`;
+      ctx.fillText(String(b.n), x + bw / 2, bottom - h - 12);
+    }
+    const [m, yr] = b.l.split(' ');
+    enter(ctx, prog(time, delay), () => {
+      ctx.fillStyle = c.soft;
+      ctx.font = `600 ${n > 8 ? 22 : 26}px ${FONT}`;
+      ctx.fillText(sl.weekly ? b.l : m.slice(0, 3), x + bw / 2, bottom + 38);
+      if (!sl.weekly && yr) ctx.fillText(yr, x + bw / 2, bottom + 66);
+    }, 0);
+    ctx.textAlign = 'left';
+  });
+}
+
+/** Rows of name, count and a growing bar. Returns the y after the last row. */
+function barRows(ctx, c, rows, y, time, delay) {
+  const max = Math.max(1, ...rows.map((r) => r.count));
+  rows.forEach((r, i) => {
+    const d = delay + i * 0.07, yy = y + i * 104;
+    enter(ctx, prog(time, d), () => {
+      ctx.fillStyle = c.ink;
+      ctx.font = `700 40px ${FONT}`;
+      ctx.fillText(clip(ctx, r.name, MAXW - 120), LEFT, yy + 44);
+      ctx.fillStyle = c.soft;
+      ctx.textAlign = 'right';
+      ctx.fillText(String(r.count), LEFT + MAXW, yy + 44);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = c.panel;
+      roundRect(ctx, LEFT, yy + 62, MAXW, 12, 6); ctx.fill();
+      ctx.fillStyle = c.accent;
+      roundRect(ctx, LEFT, yy + 62, Math.max(12, (r.count / max) * MAXW * prog(time, d + 0.12, 0.8)), 12, 6); ctx.fill();
+    });
+  });
+  return y + rows.length * 104;
+}
+
+const tileText = (t, v) => (t.f === 'stars' ? `${v.toFixed(1)}★`
+  : t.f === 'min' ? (t.n < 60 ? `${Math.round(v)} min` : `${Math.round(v / 60).toLocaleString('en-US')} h`)
+    : t.f === 'h' ? `${(t.n < 10 ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString('en-US')} h`
+      : Math.round(v).toLocaleString('en-US'));
 
 // ───────── the slides ─────────
 const DRAW = {
@@ -253,92 +354,59 @@ const DRAW = {
     });
   },
 
+
   numbers(ctx, sl, c, images, time) {
     heading(ctx, c, sl.heading, sl.range, time);
-    const tiles = sl.tiles.slice(0, 8);
-    const cols = tiles.length <= 3 ? 1 : 2, gap = 26;
-    const tw = (MAXW - gap * (cols - 1)) / cols, th = cols === 1 ? 300 : 236;
+    const tiles = sl.tiles.slice(0, sl.bars ? 6 : 8);
+    const cols = tiles.length <= (sl.bars ? 2 : 3) ? 1 : 2, gap = 24;
+    const tw = (MAXW - gap * (cols - 1)) / cols, th = sl.bars ? (cols === 1 ? 220 : 196) : cols === 1 ? 300 : 236;
     const rows = Math.ceil(tiles.length / cols);
-    const top = Math.max(470, 470 + (1700 - 470 - rows * (th + gap)) / 2.5);
+    const top = sl.bars ? 460 : Math.max(470, 470 + (1700 - 470 - rows * (th + gap)) / 2.5);
     tiles.forEach((t, i) => {
       const x = LEFT + (i % cols) * (tw + gap), y = top + Math.floor(i / cols) * (th + gap);
       const d = 0.25 + i * 0.07;
       enter(ctx, prog(time, d), () => {
         ctx.fillStyle = c.panel;
-        roundRect(ctx, x, y, tw, th, 28);
+        roundRect(ctx, x, y, tw, th, 26);
         ctx.fill();
         // Count up from zero.
-        const v = t.n * prog(time, d + 0.1, 1.1);
-        const text = t.f === 'stars' ? `${v.toFixed(1)}★`
-          : t.f === 'min' ? (t.n < 60 ? `${Math.round(v)} min` : `${Math.round(v / 60).toLocaleString('en-US')} h`)
-            : t.f === 'h' ? `${(t.n < 10 ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString('en-US')} h`
-              : Math.round(v).toLocaleString('en-US');
+        const text = tileText(t, t.n * prog(time, d + 0.1, 1.1));
         ctx.fillStyle = t.f === 'stars' ? c.accent : c.ink;
-        fit(ctx, text, 800, cols === 1 ? 128 : 96, 48, tw - 64);
-        ctx.fillText(text, x + 34, y + th * 0.56);
+        fit(ctx, text, 800, cols === 1 ? 112 : 88, 44, tw - 64);
+        ctx.fillText(text, x + 32, y + th * 0.55);
         ctx.fillStyle = c.soft;
-        ctx.font = `500 ${cols === 1 ? 40 : 34}px ${FONT}`;
-        ctx.fillText(clip(ctx, t.l, tw - 64), x + 34, y + th * 0.56 + (cols === 1 ? 70 : 58));
+        ctx.font = `500 ${cols === 1 ? 38 : 32}px ${FONT}`;
+        ctx.fillText(clip(ctx, t.l, tw - 64), x + 32, y + th * 0.55 + (cols === 1 ? 62 : 52));
       });
     });
+    if (sl.bars) {
+      const chartTop = top + rows * (th + gap) + 50;
+      enter(ctx, prog(time, 0.6), () => {
+        label(ctx, c, `Finished each ${sl.weekly ? 'week' : 'month'}`, LEFT, chartTop);
+        if (sl.busiest) {
+          ctx.fillStyle = c.soft;
+          ctx.font = `500 30px ${FONT}`;
+          ctx.textAlign = 'right';
+          ctx.fillText(`Busiest: ${sl.busiest.replace(/ ’\d\d$/, '')}`, LEFT + MAXW, chartTop);
+          ctx.textAlign = 'left';
+        }
+      });
+      bars(ctx, c, sl, chartTop + 30, Math.min(1660, chartTop + 400), time, 0.7);
+    }
   },
 
-  type(ctx, sl, c, images, time) {
-    enter(ctx, prog(time, 0.05), () => {
-      ctx.fillStyle = c.accent;
-      ctx.font = `800 34px ${FONT}`;
-      try { ctx.letterSpacing = '3px'; } catch {}
-      ctx.fillText(sl.heading.toUpperCase(), LEFT, 290);
-      try { ctx.letterSpacing = '0px'; } catch {}
-    });
+  shelf(ctx, sl, c, images, time) {
+    enter(ctx, prog(time, 0.05), () => label(ctx, c, sl.heading, LEFT, 290));
     heading(ctx, c, sl.line, sl.extra, time, 390);
-    const { shown } = bookcase(ctx, c, sl.items, images, 520, 1690, time);
-    if (shown < sl.items.length) {
+    const total = sl.groups.reduce((n, g) => n + g.items.length, 0);
+    const shown = bookcase(ctx, c, sl.groups, images, 500, 1700, time);
+    if (shown < total) {
       enter(ctx, prog(time, 1.1), () => {
         ctx.fillStyle = c.soft;
         ctx.font = `600 34px ${FONT}`;
         ctx.textAlign = 'center';
-        ctx.fillText(`+ ${sl.items.length - shown} more`, RECAP_W / 2, 1750);
+        ctx.fillText(`+ ${total - shown} more`, RECAP_W / 2, 1760);
         ctx.textAlign = 'left';
-      });
-    }
-  },
-
-  timeline(ctx, sl, c, images, time) {
-    heading(ctx, c, sl.heading, sl.busiest ? `Busiest: ${sl.busiest.replace(/ ’\d\d$/, '')}` : '', time);
-    const bars = sl.bars, n = bars.length, top = 620, bottom = 1500;
-    const cw = MAXW / n, bw = Math.min(90, cw * 0.62), max = Math.max(1, ...bars.map((b) => b.n));
-    enter(ctx, prog(time, 0.25, 0.4), () => {
-      ctx.fillStyle = c.panel.replace(/0\.05+\)/, '0.2)');
-      ctx.fillRect(LEFT, bottom, MAXW, 3);
-    }, 0);
-    bars.forEach((b, i) => {
-      const p = prog(time, 0.3 + i * (0.6 / n), 0.7);
-      const full = b.n ? Math.max(10, (b.n / max) * (bottom - top - 80)) : 4;
-      const h = full * p, x = LEFT + i * cw + (cw - bw) / 2;
-      ctx.fillStyle = b.l === sl.busiest ? c.accent : `${c.accent}aa`;
-      roundRect(ctx, x, bottom - h, bw, h, Math.min(10, h / 2));
-      ctx.fill();
-      ctx.textAlign = 'center';
-      if (b.n && p > 0.6) {
-        ctx.fillStyle = c.ink;
-        ctx.font = `800 ${n > 8 ? 30 : 40}px ${FONT}`;
-        ctx.fillText(String(b.n), x + bw / 2, bottom - h - 18);
-      }
-      ctx.fillStyle = c.soft;
-      ctx.font = `600 ${n > 8 ? 24 : 30}px ${FONT}`;
-      const [m, yr] = b.l.split(' ');
-      enter(ctx, prog(time, 0.3), () => {
-        ctx.fillText(sl.weekly ? b.l : m.slice(0, 3), x + bw / 2, bottom + 46);
-        if (!sl.weekly && yr) ctx.fillText(yr, x + bw / 2, bottom + 80);
-      }, 0);
-      ctx.textAlign = 'left';
-    });
-    if (sl.weekly) {
-      enter(ctx, prog(time, 0.9), () => {
-        ctx.fillStyle = c.soft;
-        ctx.font = `500 32px ${FONT}`;
-        ctx.fillText('Weeks starting', LEFT, bottom + 140);
       });
     }
   },
@@ -346,133 +414,82 @@ const DRAW = {
   favourites(ctx, sl, c, images, time) {
     heading(ctx, c, sl.heading, '', time);
     const [first, ...rest] = sl.items;
-    const h1 = rest.length ? 560 : 820, w1 = Math.min(MAXW * 0.8, h1 * first.a), hh = w1 / first.a;
+    const notes = sl.notes || [];
+    const h1 = notes.length ? (rest.length ? 440 : 600) : rest.length ? 560 : 820;
+    const w1 = Math.min(MAXW * 0.8, h1 * first.a), hh = w1 / first.a;
     enter(ctx, prog(time, 0.3, 0.7), () => {
-      cover(ctx, first, images, (RECAP_W - w1) / 2, 410, w1, hh, 8);
+      cover(ctx, first, images, (RECAP_W - w1) / 2, 400, w1, hh, 8);
       ctx.fillStyle = c.accent;
-      ctx.beginPath(); ctx.arc((RECAP_W - w1) / 2 + 6, 416, 44, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc((RECAP_W - w1) / 2 + 6, 406, 40, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = c.dark ? '#1e1f22' : '#fff';
-      ctx.font = `800 46px ${FONT}`;
+      ctx.font = `800 42px ${FONT}`;
       ctx.textAlign = 'center';
-      ctx.fillText('1', (RECAP_W - w1) / 2 + 6, 432);
+      ctx.fillText('1', (RECAP_W - w1) / 2 + 6, 421);
       ctx.fillStyle = c.ink;
-      fit(ctx, first.t, 800, 58, 40, MAXW);
-      ctx.fillText(clip(ctx, first.t, MAXW), RECAP_W / 2, 410 + hh + 80);
+      fit(ctx, first.t, 800, 54, 38, MAXW);
+      ctx.fillText(clip(ctx, first.t, MAXW), RECAP_W / 2, 400 + hh + 72);
       // Stars, then who made it, centred together on one line.
       const stars = starText(first.r), sep = stars && first.c ? '  ·  ' : '';
-      ctx.font = `700 44px ${FONT}`;
+      ctx.font = `700 40px ${FONT}`;
       const sw = ctx.measureText(stars + sep).width;
-      ctx.font = `500 40px ${FONT}`;
+      ctx.font = `500 36px ${FONT}`;
       const by = clip(ctx, first.c || '', MAXW - sw);
       const total = sw + ctx.measureText(by).width;
       ctx.textAlign = 'left';
       ctx.fillStyle = c.accent;
-      ctx.font = `700 44px ${FONT}`;
-      ctx.fillText(stars + sep, RECAP_W / 2 - total / 2, 410 + hh + 140);
+      ctx.font = `700 40px ${FONT}`;
+      ctx.fillText(stars + sep, RECAP_W / 2 - total / 2, 400 + hh + 126);
       ctx.fillStyle = c.soft;
-      ctx.font = `500 40px ${FONT}`;
-      ctx.fillText(by, RECAP_W / 2 - total / 2 + sw, 410 + hh + 140);
-      ctx.textAlign = 'left';
+      ctx.font = `500 36px ${FONT}`;
+      ctx.fillText(by, RECAP_W / 2 - total / 2 + sw, 400 + hh + 126);
     });
-    let y = 410 + hh + 200;
-    const rowH = Math.min(140, (1760 - y) / Math.max(1, rest.length));
+    let y = 400 + hh + 170;
+    const rowH = notes.length ? 116 : Math.min(140, (1760 - y) / Math.max(1, rest.length));
     rest.forEach((it, i) => {
-      enter(ctx, prog(time, 0.8 + i * 0.12), () => {
+      const yy = y;
+      enter(ctx, prog(time, 0.7 + i * 0.1), () => {
         const ch = rowH - 18, cw = ch * it.a;
         ctx.fillStyle = c.soft;
-        ctx.font = `800 40px ${FONT}`;
-        ctx.fillText(String(i + 2), LEFT, y + ch / 2 + 14);
-        cover(ctx, it, images, LEFT + 60, y, cw, ch, 4);
-        const tx = LEFT + 60 + Math.max(cw, ch * 0.7) + 28, tw = RECAP_W - LEFT - tx;
+        ctx.font = `800 38px ${FONT}`;
+        ctx.fillText(String(i + 2), LEFT, yy + ch / 2 + 14);
+        cover(ctx, it, images, LEFT + 56, yy, cw, ch, 4);
+        const tx = LEFT + 56 + Math.max(cw, ch * 0.7) + 26, tw = RECAP_W - LEFT - tx;
         ctx.fillStyle = c.ink;
-        ctx.font = `700 38px ${FONT}`;
-        ctx.fillText(clip(ctx, it.t, tw), tx, y + ch / 2 - 4);
+        ctx.font = `700 36px ${FONT}`;
+        ctx.fillText(clip(ctx, it.t, tw), tx, yy + ch / 2 - 4);
         ctx.fillStyle = c.accent;
-        ctx.font = `700 32px ${FONT}`;
-        ctx.fillText(starText(it.r), tx, y + ch / 2 + 40);
+        ctx.font = `700 30px ${FONT}`;
+        ctx.fillText(starText(it.r), tx, yy + ch / 2 + 36);
       });
       y += rowH;
     });
-  },
-
-  genres(ctx, sl, c, images, time) {
-    enter(ctx, prog(time, 0.1), () => {
-      ctx.fillStyle = c.ink;
-      ctx.font = `800 92px ${FONT}`;
-      wrap(ctx, sl.heading, MAXW, 2).forEach((l, i) => ctx.fillText(l, LEFT, 330 + i * 104));
-    });
-    let y = 600, k = 0;
-    const list = (label, rows) => {
-      if (!rows.length) return;
-      const max = Math.max(...rows.map((r) => r.count));
-      enter(ctx, prog(time, 0.3 + k * 0.08), () => {
-        ctx.fillStyle = c.accent;
-        ctx.font = `800 30px ${FONT}`;
-        try { ctx.letterSpacing = '3px'; } catch {}
-        ctx.fillText(label.toUpperCase(), LEFT, y);
-        try { ctx.letterSpacing = '0px'; } catch {}
+    if (notes.length) {
+      y += 46;
+      const ny = y;
+      enter(ctx, prog(time, 1.1), () => {
+        ctx.fillStyle = c.panel.replace(/0\.05+\)/, '0.16)');
+        ctx.fillRect(LEFT, ny - 50, MAXW, 2);
+        label(ctx, c, 'Highlights', LEFT, ny);
       });
-      y += 40; k++;
-      for (const r of rows) {
-        const d = 0.35 + k * 0.08, yy = y;
-        enter(ctx, prog(time, d), () => {
-          ctx.fillStyle = c.ink;
-          ctx.font = `700 42px ${FONT}`;
-          ctx.fillText(clip(ctx, r.name, MAXW - 120), LEFT, yy + 46);
+      notes.forEach((n, i) => {
+        const yy = ny + 58 + i * 60;
+        enter(ctx, prog(time, 1.2 + i * 0.1), () => {
           ctx.fillStyle = c.soft;
-          ctx.textAlign = 'right';
-          ctx.fillText(String(r.count), LEFT + MAXW, yy + 46);
-          ctx.textAlign = 'left';
-          ctx.fillStyle = c.panel;
-          roundRect(ctx, LEFT, yy + 66, MAXW, 14, 7); ctx.fill();
-          ctx.fillStyle = c.accent;
-          roundRect(ctx, LEFT, yy + 66, Math.max(14, (r.count / max) * MAXW * prog(time, d + 0.15, 0.9)), 14, 7); ctx.fill();
-        });
-        y += 112; k++;
-      }
-      y += 60;
-    };
-    list('Top genres', sl.genres || []);
-    list('People I came back to', sl.creators || []);
-  },
-
-  played(ctx, sl, c, images, time) {
-    heading(ctx, c, sl.heading, '', time);
-    let y = 440, k = 0;
-    const list = (label, rows, unit) => {
-      if (!rows.length) return;
-      enter(ctx, prog(time, 0.25 + k * 0.08), () => {
-        ctx.fillStyle = c.accent;
-        ctx.font = `800 30px ${FONT}`;
-        try { ctx.letterSpacing = '3px'; } catch {}
-        ctx.fillText(label.toUpperCase(), LEFT, y);
-        try { ctx.letterSpacing = '0px'; } catch {}
-      });
-      y += 36; k++;
-      const rowH = 150;
-      for (const it of rows) {
-        const yy = y;
-        enter(ctx, prog(time, 0.3 + k * 0.1), () => {
-          const ch = rowH - 24, cw = ch * it.a;
-          cover(ctx, it, images, LEFT, yy, cw, ch, 4);
-          const tx = LEFT + Math.max(cw, ch) + 30;
+          ctx.font = `600 30px ${FONT}`;
+          ctx.fillText(n.k, LEFT, yy);
+          const tx = LEFT + 250;
           ctx.fillStyle = c.ink;
-          ctx.font = `700 40px ${FONT}`;
-          ctx.fillText(clip(ctx, it.t, RECAP_W - LEFT - tx - 200), tx, yy + ch / 2 + 14);
-          ctx.fillStyle = c.accent;
-          ctx.font = `800 44px ${FONT}`;
-          ctx.textAlign = 'right';
-          ctx.fillText(unit(it.n), RECAP_W - LEFT, yy + ch / 2 + 14);
-          ctx.textAlign = 'left';
+          ctx.font = `700 34px ${FONT}`;
+          const title = clip(ctx, n.item.t, MAXW - 250 - 240);
+          ctx.fillText(title, tx, yy);
+          const tw = ctx.measureText(title).width;
+          ctx.fillStyle = c.soft;
+          ctx.font = `500 30px ${FONT}`;
+          ctx.fillText(clip(ctx, `  ·  ${n.note}`, MAXW - 250 - tw), tx + tw, yy);
         });
-        y += rowH; k++;
-      }
-      y += 50;
-    };
-    list('Board games', sl.board || [], (n) => `${n.toLocaleString('en-US')}×`);
-    list('Video games', sl.video || [], (n) => `${n.toLocaleString('en-US')} h`);
+      });
+    }
   },
-
   highlights(ctx, sl, c, images, time) {
     heading(ctx, c, sl.heading, '', time);
     const rowH = 380;
@@ -498,6 +515,44 @@ const DRAW = {
     });
   },
 
+
+  repeats(ctx, sl, c, images, time) {
+    enter(ctx, prog(time, 0.1), () => {
+      ctx.fillStyle = c.ink;
+      ctx.font = `800 92px ${FONT}`;
+      wrap(ctx, sl.heading, MAXW, 2).forEach((l, i) => ctx.fillText(l, LEFT, 330 + i * 104));
+    });
+    let y = 600, d = 0.3;
+    const section = (title, draw) => {
+      const yy = y, dd = d;
+      enter(ctx, prog(time, dd), () => label(ctx, c, title, LEFT, yy));
+      y = draw(yy + 24, dd + 0.08) + 64;
+      d += 0.25;
+    };
+    if (sl.genres.length) section('Top genres', (yy, dd) => barRows(ctx, c, sl.genres, yy, time, dd));
+    if (sl.creators.length) section('People', (yy, dd) => barRows(ctx, c, sl.creators, yy, time, dd));
+    if (sl.games.length) {
+      section('Most played', (yy, dd) => {
+        sl.games.forEach((it, i) => {
+          const ry = yy + 14 + i * 128;
+          enter(ctx, prog(time, dd + i * 0.08), () => {
+            const ch = 106, cw = ch * it.a;
+            cover(ctx, it, images, LEFT, ry, cw, ch, 4);
+            const tx = LEFT + Math.max(cw, ch) + 28;
+            ctx.fillStyle = c.ink;
+            ctx.font = `700 38px ${FONT}`;
+            ctx.fillText(clip(ctx, it.t, RECAP_W - LEFT - tx - 220), tx, ry + ch / 2 + 13);
+            ctx.fillStyle = c.accent;
+            ctx.font = `800 40px ${FONT}`;
+            ctx.textAlign = 'right';
+            ctx.fillText(it.u === 'hours' ? `${it.n.toLocaleString('en-US')} h` : `${it.n.toLocaleString('en-US')} ${it.n === 1 ? 'play' : 'plays'}`, RECAP_W - LEFT, ry + ch / 2 + 13);
+            ctx.textAlign = 'left';
+          });
+        });
+        return yy + 14 + sl.games.length * 128;
+      });
+    }
+  },
   outro(ctx, sl, c, images, time) {
     const items = sl.items || [];
     if (items.length) {
