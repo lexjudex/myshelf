@@ -8,8 +8,8 @@ import { placeholder } from './shelf-card.js';
 export const RECAP_W = 1080;
 export const RECAP_H = 1920;
 export const RECAP_FPS = 30;
-export const FADE = 0.45;              // seconds two slides overlap in the video
-const LEN = { intro: 3.6, numbers: 4, type: 3.6, timeline: 3.8, favourites: 4, genres: 3.8, played: 3.8, highlights: 3.8, outro: 3.6 };
+export const FADE = 0.4;              // seconds two slides overlap in the video
+const LEN = { intro: 2.8, numbers: 3.2, type: 2.6, timeline: 2.8, favourites: 3, genres: 2.9, played: 2.8, highlights: 2.9, outro: 3 };
 
 const FONT = '"Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
 const LEFT = 84, MAXW = RECAP_W - LEFT * 2;
@@ -179,7 +179,7 @@ function plank(ctx, x, y, w) {
 }
 
 /** Items standing on glossy shelves inside a dark case, rising in one after another. */
-function bookcase(ctx, c, items, images, top, bottom, time, delay = 0.35) {
+function bookcase(ctx, c, items, images, top, bottom, time, delay = 0.25) {
   const caseX = 44, caseW = RECAP_W - 88, inner = caseW - 64;
   const { h, rows } = layoutShelves(items, inner, bottom - top - 30);
   const maxS = Math.max(1, ...items.map((i) => i.s));
@@ -200,7 +200,7 @@ function bookcase(ctx, c, items, images, top, bottom, time, delay = 0.35) {
     for (const i of row) {
       const it = items[i];
       const ih = h * it.s, iw = ih * it.a;
-      const d = delay + Math.min(k * 0.08, (1.3 * k) / Math.max(1, shown));
+      const d = delay + Math.min(k * 0.06, (0.8 * k) / Math.max(1, shown));
       const xx = x;
       enter(ctx, prog(time, d, 0.5), () => cover(ctx, it, images, xx, plankY - ih, iw, ih, 3), 60);
       x += iw + GAP;
@@ -262,13 +262,13 @@ const DRAW = {
     const top = Math.max(470, 470 + (1700 - 470 - rows * (th + gap)) / 2.5);
     tiles.forEach((t, i) => {
       const x = LEFT + (i % cols) * (tw + gap), y = top + Math.floor(i / cols) * (th + gap);
-      const d = 0.3 + i * 0.09;
+      const d = 0.25 + i * 0.07;
       enter(ctx, prog(time, d), () => {
         ctx.fillStyle = c.panel;
         roundRect(ctx, x, y, tw, th, 28);
         ctx.fill();
         // Count up from zero.
-        const v = t.n * prog(time, d + 0.1, 1.3);
+        const v = t.n * prog(time, d + 0.1, 1.1);
         const text = t.f === 'stars' ? `${v.toFixed(1)}★`
           : t.f === 'min' ? (t.n < 60 ? `${Math.round(v)} min` : `${Math.round(v / 60).toLocaleString('en-US')} h`)
             : t.f === 'h' ? `${(t.n < 10 ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString('en-US')} h`
@@ -294,7 +294,7 @@ const DRAW = {
     heading(ctx, c, sl.line, sl.extra, time, 390);
     const { shown } = bookcase(ctx, c, sl.items, images, 520, 1690, time);
     if (shown < sl.items.length) {
-      enter(ctx, prog(time, 1.4), () => {
+      enter(ctx, prog(time, 1.1), () => {
         ctx.fillStyle = c.soft;
         ctx.font = `600 34px ${FONT}`;
         ctx.textAlign = 'center';
@@ -313,7 +313,7 @@ const DRAW = {
       ctx.fillRect(LEFT, bottom, MAXW, 3);
     }, 0);
     bars.forEach((b, i) => {
-      const p = prog(time, 0.35 + i * (0.9 / n), 0.8);
+      const p = prog(time, 0.3 + i * (0.6 / n), 0.7);
       const full = b.n ? Math.max(10, (b.n / max) * (bottom - top - 80)) : 4;
       const h = full * p, x = LEFT + i * cw + (cw - bw) / 2;
       ctx.fillStyle = b.l === sl.busiest ? c.accent : `${c.accent}aa`;
