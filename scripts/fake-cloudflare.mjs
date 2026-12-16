@@ -31,6 +31,7 @@ export function fakeKV() {
     _store: store,
     async put(k, v, opts = {}) { store.set(k, { v: v instanceof ArrayBuffer ? v : new Uint8Array(v).buffer, metadata: opts.metadata || null }); },
     async delete(k) { store.delete(k); },
+    async get(k) { return store.get(k)?.v ?? null; },
     async getWithMetadata(k) { const e = store.get(k); return e ? { value: e.v, metadata: e.metadata } : { value: null, metadata: null }; },
   };
 }

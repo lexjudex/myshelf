@@ -67,6 +67,11 @@ const typesJson = JSON.stringify(TYPES);
               <button type="button" class:list={['type-btn', { active: i === 0 }]} data-type={t}>{TYPES[t].label}</button>
             ))}
           </div>
+          <!-- Crafts have nothing to search: you add a photo of what you made. -->
+          <div id="craft-start" class="craft-start" hidden>
+            <p class="muted">Made something? Snap a photo of it (a finished puzzle, a drawing, dinner…) and pin it to your fridge.</p>
+            <button class="btn primary" type="button" id="craft-add">＋ Add a craft</button>
+          </div>
           <form id="search-form" class="row">
             <input id="search-q" type="search" placeholder="Search books…" autocomplete="off" required minlength="2" />
             <button class="btn primary" type="submit">Search</button>
@@ -328,15 +333,19 @@ const typesJson = JSON.stringify(TYPES);
         <div class="editor-grid">
           <div class="editor-cover">
             <div id="cover-preview" class="cover-preview"></div>
-            <label>Cover image URL
+            <div class="craft-photo" data-field="craftPhoto">
+              <button type="button" class="btn primary" id="craft-photo-btn">Upload a photo</button>
+              <p class="muted small" id="craft-photo-msg">It’s made smaller first, to save space.</p>
+            </div>
+            <label data-field="coverUrl">Cover image URL
               <input name="cover" type="text" placeholder="https://…" />
             </label>
-            <p class="muted small">Remote images are copied into your shelf’s storage when you save.</p>
+            <p class="muted small" data-field="coverUrl">Remote images are copied into your shelf’s storage when you save.</p>
           </div>
           <div class="editor-fields">
             <label class="span2">Title <input name="title" required /></label>
-            <label><span id="creator-label">Creator</span> <input name="creator" /></label>
-            <label>Year <input name="year" inputmode="numeric" /></label>
+            <label data-field="creator"><span id="creator-label">Creator</span> <input name="creator" /></label>
+            <label data-field="year">Year <input name="year" inputmode="numeric" /></label>
             <label>Type
               <select name="type">{TYPE_KEYS.map((t) => <option value={t}>{TYPES[t].label}</option>)}</select>
             </label>
@@ -356,7 +365,7 @@ const typesJson = JSON.stringify(TYPES);
               </select>
             </label>
             <label data-field="dateStarted">Started <span class="date-field"><input name="dateStarted" type="date" /><button type="button" class="date-clear" data-clear-date="dateStarted" aria-label="Clear started date" title="Clear date">×</button></span></label>
-            <label data-field="dateFinished">Finished <span class="date-field"><input name="dateFinished" type="date" /><button type="button" class="date-clear" data-clear-date="dateFinished" aria-label="Clear finished date" title="Clear date">×</button></span></label>
+            <label data-field="dateFinished"><span id="finished-label">Finished</span> <span class="date-field"><input name="dateFinished" type="date" /><button type="button" class="date-clear" data-clear-date="dateFinished" aria-label="Clear finished date" title="Clear date">×</button></span></label>
             <label>Who can see it
               <select name="visibility">
                 <option value="public">Everyone</option>
@@ -405,8 +414,13 @@ const typesJson = JSON.stringify(TYPES);
               <p id="exp-msg" class="muted small"></p>
               <ul id="exp-results" class="exp-results"></ul>
             </fieldset>
-            <label>Tags <input name="tags" placeholder="comma, separated" /></label>
-            <label>Genres <input name="genres" placeholder="comma, separated" /></label>
+            <label data-field="tagsPlain">Tags <input name="tags" placeholder="comma, separated" /></label>
+            <label data-field="genres">Genres <input name="genres" placeholder="comma, separated" /></label>
+            <div class="span2 craft-tags" data-field="craftTags">
+              <span class="label-row">Tags <span class="muted small">(tap to add or remove; type your own and press Enter)</span></span>
+              <div id="craft-tag-list" class="craft-tag-list"></div>
+              <input id="craft-tag-new" type="text" placeholder="New tag, e.g. Pottery" maxlength="40" autocomplete="off" />
+            </div>
             <div class="span2 editor-takes" id="editor-takes" hidden></div>
             <label class="span2">
               <span class="label-row">My notes / journal <span class="muted small">(Markdown)</span>
@@ -414,11 +428,11 @@ const typesJson = JSON.stringify(TYPES);
                 <button type="button" class="btn ghost small" id="add-note-image" title="Add a picture (it's made smaller first, to save space). You can also paste or drop one into the box.">＋ Picture</button></span>
               <textarea name="body" rows="8" placeholder="What did you think? (type @ to mention a friend)" data-mentions></textarea>
             </label>
-            <div class="span2 featured-field">
+            <div class="span2 featured-field" data-field="featured">
               <label class="check"><input type="checkbox" name="featured" /> <span><strong>Featured</strong> — show these notes in <em>My Ramblings</em> on the home page</span></label>
               <p id="featured-hint" class="muted small"></p>
             </div>
-            <details class="span2">
+            <details class="span2" data-field="describe">
               <summary>Description &amp; details</summary>
               <label>Description <textarea name="description" rows="4"></textarea></label>
               <label>Details <span class="muted small">(one <code>key: value</code> per line — lists comma-separated)</span>

@@ -2,7 +2,7 @@
 import Sortable from 'sortablejs';
 import '../styles/arrange.css';
 
-const COLORS = { book: '#8a3b2e', movie: '#2e4a6b', tv: '#4b3b6b', music: '#2f5e4e', videogame: '#6b4b1f', boardgame: '#5e2f45', video: '#7a2424' };
+const COLORS = { book: '#8a3b2e', movie: '#2e4a6b', tv: '#4b3b6b', music: '#2f5e4e', videogame: '#6b4b1f', boardgame: '#5e2f45', video: '#7a2424', craft: '#b5523b' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function thumb(i) {

@@ -664,7 +664,7 @@ test('look: light/dark and accent are cleaned; new media types start on for olde
   const saved = await getSetting(env, 'site');
   delete saved.typesSeen;
   await setSetting(env, 'site', saved);
-  assert.deepEqual((await getSite(env)).types, ['book', 'movie', 'video']);
+  assert.deepEqual((await getSite(env)).types, ['book', 'movie', 'video', 'craft']);
   // ...but once they save with it off, it stays off.
   await saveSite(env, { title: 'S', types: ['book', 'movie'] });
   assert.deepEqual((await getSite(env)).types, ['book', 'movie']);
@@ -713,4 +713,26 @@ test('progress updates: logged plays reach friends’ feeds, unless the viewer t
   assert.equal(mine.items[0].update, undefined);
   await saveSite(alex, { title: 'Alex again' });
   assert.equal((await fed.friendsFeed(alex, { fetcher: net })).items[0].update, undefined, 'the choice is kept');
+});
+
+test('crafts: only In progress or Complete; an uploaded photo keeps its shape and the old one is let go', async () => {
+  const env = fakeEnv();
+  await assert.rejects(saveItem(env, { item: { title: 'Mug', type: 'craft', status: 'want' } }), /In progress or Complete/);
+  // A 4×2 PNG (just the header image-size reads), as the editor's upload would have stored it.
+  const png = (w, h) => {
+    const b = new Uint8Array(33);
+    b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+    new DataView(b.buffer).setUint32(16, w);
+    new DataView(b.buffer).setUint32(20, h);
+    return b.buffer;
+  };
+  await env.COVERS.put('note-a.png', png(4, 2));
+  await env.COVERS.put('note-b.png', png(3, 4));
+  const { slug, item } = await saveItem(env, { item: { title: '1000-piece puzzle', type: 'craft', status: 'in-progress', cover: '/img/note-a.png', tags: 'Puzzles' } });
+  assert.equal(item.coverAspect, 2);
+  assert.deepEqual(item.tags, ['Puzzles']);
+  const again = await saveItem(env, { slug, item: { ...item, status: 'finished', cover: '/img/note-b.png' } });
+  assert.equal(again.item.coverAspect, 0.75);
+  assert.equal(await env.COVERS.get('note-a.png'), null);
+  assert.ok(await env.COVERS.get('note-b.png'));
 });

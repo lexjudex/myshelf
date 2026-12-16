@@ -11,6 +11,13 @@ export const TYPES = {
 // YouTube: videos and channels (details.kind says which). Channels stand square on the shelf, videos widescreen.
 TYPES.video = { label: 'YouTube', plural: 'YouTube', creator: 'Channel', verb: 'Watched', doing: 'Watching', want: 'Want to watch', dropped: 'Stopped watching', aspect: 16 / 9, color: '#7a2424' };
 
+// Crafts: things you made (puzzles, drawings, meals…). No search: you add a photo of it, and its page is a fridge
+// covered in polaroids instead of shelves (src/components/Fridge.astro). Only two statuses: In progress and Complete.
+TYPES.craft = { label: 'Craft', plural: 'Crafts', creator: 'Made by', verb: 'Completed', doing: 'In progress', want: 'Want to make', dropped: 'Set aside', aspect: 1, color: '#b5523b' };
+export const CRAFT_STATUSES = ['in-progress', 'finished'];
+/** Tags offered for crafts before you've made any of your own. */
+export const CRAFT_TAGS = ['Puzzles', 'Drawing', 'Painting', 'Meals', 'Baking', 'Knitting', 'Sewing', 'LEGO', 'Woodwork'];
+
 export const TYPE_KEYS = Object.keys(TYPES);
 export const isChannel = (item) => item?.type === 'video' && String(item.details?.kind || '').toLowerCase() === 'channel';
 

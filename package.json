@@ -1,9 +1,9 @@
 {
   "name": "myshelf",
-  "version": "0.9.17",
+  "version": "0.9.18",
   "private": true,
   "type": "module",
-  "description": "A self-hosted media journal and virtual bookshelf (books, movies, TV, music, video games, board games, YouTube).",
+  "description": "A self-hosted media journal and virtual bookshelf (books, movies, TV, music, video games, board games, YouTube, crafts).",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.13",
+    "@fontsource-variable/caveat": "^5.3.1",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "astro": "^5.18.2",
     "image-size": "^2.1.0",

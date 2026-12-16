@@ -78,7 +78,7 @@ export function recapPayload(entries, today) {
 }
 
 // "4 books", "1 TV show", "2 albums": what to call a number of things of one type in a sentence.
-const NOUN = { book: 'book', movie: 'movie', tv: 'TV show', videogame: 'video game', boardgame: 'board game', video: 'video', music: 'record' };
+const NOUN = { book: 'book', movie: 'movie', tv: 'TV show', videogame: 'video game', boardgame: 'board game', video: 'video', music: 'record', craft: 'craft' };
 const typeWord = (type, n, list = []) => {
   let w = NOUN[type] || TYPES[type].label.toLowerCase();
   if (type === 'music' && list.length && list.every((e) => isVinyl(e.data))) w = 'album';

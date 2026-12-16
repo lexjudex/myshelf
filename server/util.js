@@ -1,7 +1,7 @@
 // Small helpers shared by the API routes.
 import { logEvent } from './logs.js';
 
-export const TYPE_KEYS = ['book', 'movie', 'tv', 'music', 'videogame', 'boardgame', 'video'];
+export const TYPE_KEYS = ['book', 'movie', 'tv', 'music', 'videogame', 'boardgame', 'video', 'craft'];
 
 export function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {

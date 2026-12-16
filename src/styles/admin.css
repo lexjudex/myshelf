@@ -519,3 +519,19 @@ html.embed .editor::backdrop { background: transparent; }
 #imp-progress { width: 100%; height: 10px; accent-color: var(--accent); }
 #imp-problems ul { margin: 6px 0 0; padding-left: 1.2em; }
 #imp-stop[hidden] { display: none; }
+
+/* Crafts: a photo to upload instead of a cover search, and tags you tap. */
+.editor-cover [hidden], .editor-fields [hidden] { display: none !important; }
+.craft-photo { display: grid; gap: 6px; justify-items: start; margin-top: 12px; }
+.craft-photo p { margin: 0; }
+.craft-start { display: grid; gap: 10px; justify-items: start; }
+.craft-start p { margin: 0; }
+.craft-tags { display: grid; gap: 8px; }
+.craft-tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.craft-tag {
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent); background: transparent; color: inherit;
+  padding: 5px 12px; border-radius: 999px; font: 600 0.82rem/1.1 var(--sans); cursor: pointer;
+}
+.craft-tag:hover { border-color: var(--accent); }
+.craft-tag.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.craft-tag.on::before { content: '✓ '; }

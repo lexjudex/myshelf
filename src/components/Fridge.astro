@@ -1,0 +1,112 @@
+---
+// Crafts: a retro fridge covered in polaroids of things you made, newest first, a page at a time (12 on a laptop,
+// 6 on a phone). The freezer door holds the filters (In progress / Complete and your tags) as magnets.
+// Tap a polaroid for the big photo, the dates, the tags and your note. Paging and filters: src/scripts/fridge.js.
+import '@fontsource-variable/caveat';
+import '../styles/fridge.css';
+import { fmtDate, renderBody, mentionsHtml } from '../lib/items.js';
+import { STATUS_LABEL } from '../lib/types.js';
+
+interface Props { items: any[]; title?: string }
+const { items, title = 'Crafts' } = Astro.props;
+
+// The same tilt and magnet for a polaroid every time (from its slug), so the fridge doesn't reshuffle on reload.
+const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const PINS = ['magnet', 'magnet', 'tape', 'magnet', 'tape'];
+const MAGNETS = ['#e4572e', '#2e86ab', '#f2c14e', '#76b041', '#a26ec4', '#ef8fb1'];
+
+const tagCount = new Map();
+for (const e of items) for (const t of e.data.tags || []) tagCount.set(t, (tagCount.get(t) || 0) + 1);
+const tags = [...tagCount.keys()].sort((a, b) => tagCount.get(b) - tagCount.get(a) || a.localeCompare(b));
+const statuses = ['in-progress', 'finished'].filter((s) => items.some((e) => e.data.status === s));
+
+const polaroids = items.map((e, i) => {
+  const d = e.data;
+  const h = hash(e.id);
+  const tilt = ((h % 900) / 100 - 4.5).toFixed(2); // −4.5° … +4.5°
+  const pin = PINS[h % PINS.length];
+  const magnet = MAGNETS[(h >>> 4) % MAGNETS.length];
+  const done = d.status === 'finished';
+  return {
+    slug: e.id,
+    title: d.title,
+    cover: d.cover,
+    status: done ? 'finished' : 'in-progress',
+    statusLabel: STATUS_LABEL('craft', done ? 'finished' : 'in-progress'),
+    tags: d.tags || [],
+    started: d.dateStarted ? fmtDate(d.dateStarted) : '',
+    finished: done && d.dateFinished ? fmtDate(d.dateFinished) : '',
+    note: mentionsHtml(renderBody(e.body)),
+    tilt, pin, magnet, first: i < 12,
+  };
+});
+---
+<div class="fridge-wrap" data-fridge>
+  <div class="fridge">
+    <div class="fridge-door fridge-freezer">
+      <span class="fridge-handle" aria-hidden="true"></span>
+      <div class="fridge-badge" aria-hidden="true">{title}</div>
+      {(tags.length > 0 || statuses.length > 1) && (
+        <div class="fridge-filters" role="group" aria-label="Filter crafts">
+          <button type="button" class="fmagnet on" data-ffilter="all" aria-pressed="true">All</button>
+          {statuses.length > 1 && statuses.map((s) => (
+            <button type="button" class="fmagnet fmagnet-status" data-ffilter={`status:${s}`} aria-pressed="false">{STATUS_LABEL('craft', s)}</button>
+          ))}
+          {tags.map((t) => <button type="button" class="fmagnet" data-ffilter={`tag:${t}`} aria-pressed="false">{t}<span class="fmagnet-n">{tagCount.get(t)}</span></button>)}
+        </div>
+      )}
+    </div>
+    <div class="fridge-door fridge-main">
+      <span class="fridge-handle" aria-hidden="true"></span>
+      {polaroids.length === 0 ? (
+        <p class="fridge-empty">Nothing on the fridge yet. <span class="fridge-empty-owner">Add a photo of something you made with the ＋ above.</span></p>
+      ) : (
+        <ul class="polaroids" data-polaroids>
+          {polaroids.map((p) => (
+            <li class="polaroid-slot" data-status={p.status} data-tags={JSON.stringify(p.tags)} hidden={!p.first}>
+              <button type="button" class={`polaroid pin-${p.pin}`} style={`--tilt:${p.tilt}deg;--magnet:${p.magnet}`} data-polaroid={p.slug} aria-label={`${p.title}, ${p.statusLabel}`}>
+                <span class="polaroid-pin" aria-hidden="true"></span>
+                <span class="polaroid-photo">
+                  {p.cover ? <img src={p.cover} alt="" loading="lazy" decoding="async" /> : <span class="polaroid-nophoto" aria-hidden="true">?</span>}
+                  {p.status === 'in-progress' && <span class="polaroid-wip">In progress</span>}
+                </span>
+                <span class="polaroid-caption">{p.title}</span>
+              </button>
+              <template data-detail>
+                <div class="pd-photo">{p.cover && <img src={p.cover} alt={p.title} />}</div>
+                <div class="pd-info">
+                  <p class="eyebrow">{p.statusLabel}</p>
+                  <h2 class="pd-title">{p.title}</h2>
+                  <dl class="pd-dates">
+                    {p.started && <><dt>Started</dt><dd>{p.started}</dd></>}
+                    {p.finished && <><dt>Completed</dt><dd>{p.finished}</dd></>}
+                  </dl>
+                  {p.tags.length > 0 && <p class="pd-tags">{p.tags.map((t) => <span class="pd-tag">{t}</span>)}</p>}
+                  {p.note ? <div class="prose pd-note" set:html={p.note} /> : <p class="muted pd-nonote">No note on this one.</p>}
+                  <p class="pd-links">
+                    <a href={`/item/${p.slug}/`}>Open its page</a>
+                    <a class="pd-edit" href={`/admin/#edit=${p.slug}`} hidden>Edit</a>
+                  </p>
+                </div>
+              </template>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p class="fridge-none" data-fridge-none hidden>Nothing matches that filter.</p>
+    </div>
+    <div class="fridge-base" aria-hidden="true"><span></span><span></span></div>
+  </div>
+  <nav class="fridge-pager" data-fridge-pager aria-label="Fridge pages" hidden>
+    <button type="button" data-fpage="-1">‹ Newer</button>
+    <span class="fridge-pageno" data-fpageno></span>
+    <button type="button" data-fpage="1">Older ›</button>
+  </nav>
+  <dialog class="polaroid-dialog" data-polaroid-dialog>
+    <button type="button" class="pd-close" data-pd-close aria-label="Close">✕</button>
+    <div class="pd-body" data-pd-body></div>
+  </dialog>
+</div>
+<script>
+  import '../scripts/fridge.js';
+</script>

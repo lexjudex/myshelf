@@ -4,8 +4,8 @@ import { mentionsHtml, mentionsPlain } from '../lib/mentions.js';
 import { SORTS, sortShelf, inShelf, AUTO_RULES, SHOW_OPTIONS, WITHIN_OPTIONS, RATING_RULES, isAutoShelf, autoMatch, STARTER_SHELVES, findStarter } from '../lib/sorting.js';
 import { openArrange, updateItem as updateArrangeItem } from './arrange.js';
 import Sortable from 'sortablejs';
-import { isLegacy, progressTotal, progressOf } from '../lib/types.js';
-import { bindNoteImages } from './note-images.js';
+import { isLegacy, progressTotal, progressOf, CRAFT_TAGS, CRAFT_STATUSES } from '../lib/types.js';
+import { bindNoteImages, compressImage } from './note-images.js';
 import { localDate } from '../lib/dates.js';
 import { drawShareCard, CARD_W, CARD_H } from '../lib/share-card.js';
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -197,9 +197,10 @@ $$('.type-btn').forEach((b) =>
     $$('.type-btn').forEach((x) => x.classList.toggle('active', x === b));
     $('#search-q').placeholder = `Search ${state.type === 'video' ? 'YouTube' : TYPES[state.type].plural.toLowerCase()}…`;
     syncLinkForm();
+    syncCraftStart();
     $('#results').innerHTML = '';
     $('#search-msg').textContent = '';
-    $('#search-q').focus();
+    if (state.type !== 'craft') $('#search-q').focus();
   }),
 );
 
@@ -226,9 +227,16 @@ const LINK_FORMS = {
     error: 'That doesn\'t look like a YouTube link. Use Share → Copy link on a video, or copy a channel\'s address.',
   },
 };
+// Crafts: no search, just "Add a craft" (you upload a photo in the editor).
+function syncCraftStart() {
+  const craft = state.type === 'craft';
+  $('#craft-start').hidden = !craft;
+  $('#search-form').hidden = craft;
+}
+$('#craft-add').addEventListener('click', () => openEditor({ type: 'craft', status: '', title: '', source: { name: 'Manual' } }));
 function syncLinkForm() {
   const f = LINK_FORMS[state.type];
-  $('#link-form').hidden = !f;
+  $('#link-form').hidden = !f || state.type === 'craft';
   if (f) $('#link-url').placeholder = f.placeholder;
 }
 syncLinkForm();
@@ -426,7 +434,17 @@ function updateCreatorLabel() {
   $('#creator-label').textContent = t.creator;
   // Status wording matches the media type (e.g. music: Listened / On repeat / Want to listen / Not for me).
   const words = { finished: t.verb, 'in-progress': t.doing, want: t.want, abandoned: t.dropped || 'Abandoned' };
-  for (const opt of form.status.options) opt.textContent = words[opt.value] || opt.textContent;
+  const craft = form.type.value === 'craft';
+  for (const opt of form.status.options) {
+    opt.textContent = words[opt.value] || opt.textContent;
+    // Crafts are only In progress or Complete.
+    const off = craft && opt.value && !CRAFT_STATUSES.includes(opt.value);
+    opt.hidden = off;
+    opt.disabled = off;
+  }
+  if (craft && form.status.value && !CRAFT_STATUSES.includes(form.status.value)) form.status.value = '';
+  $('#finished-label').textContent = craft ? 'Completed' : 'Finished';
+  form.body.placeholder = craft ? 'A note about it: how long it took, the recipe, who it was for… (shown when someone taps the polaroid)' : 'What did you think? (type @ to mention a friend)';
 }
 
 // ───────── remember the last status, collections and "I own a copy" used per type (new entries only); dates start as today ─────────
@@ -491,6 +509,8 @@ function openEditor(item, slug = null, { notes = false } = {}) {
   delete form.dataset.stashedFinished;
   form.cover.value = item.cover || '';
   form.tags.value = (item.tags || []).join(', ');
+  renderCraftTags();
+  $('#craft-photo-msg').textContent = 'It’s made smaller first, to save space.';
   form.genres.value = (item.genres || []).join(', ');
   form.description.value = item.description || '';
   form.details.value = detailsToText(item.details);
@@ -558,7 +578,74 @@ form.featured.addEventListener('change', updateFeaturedHint);
 form.body.addEventListener('input', () => { if (form.featured.checked) updateFeaturedHint(); });
 
 form.cover.addEventListener('input', renderCoverPreview);
-form.type.addEventListener('change', () => { updateCreatorLabel(); renderCoverPreview(); renderExpansionsField(); syncFields(); });
+form.type.addEventListener('change', () => { updateCreatorLabel(); renderCoverPreview(); renderExpansionsField(); syncFields(); renderCraftTags(); });
+
+// ───────── crafts: a photo you upload, and tags you tap ─────────
+async function uploadImage(blob) {
+  const res = await fetch('/api/note-image', { method: 'POST', headers: { authorization: `Bearer ${getToken()}`, 'content-type': blob.type }, body: blob });
+  let data = {};
+  try { data = await res.json(); } catch {}
+  if (res.status === 401) { showLogin('Your token was rejected.'); throw new Error('Unauthorized'); }
+  if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+  return data.url;
+}
+const craftPhotoInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+$('#craft-photo-btn').addEventListener('click', () => craftPhotoInput.click());
+craftPhotoInput.addEventListener('change', async () => {
+  const file = craftPhotoInput.files?.[0];
+  craftPhotoInput.value = '';
+  if (!file) return;
+  const msg = $('#craft-photo-msg');
+  const btn = $('#craft-photo-btn');
+  btn.disabled = true;
+  form.dataset.uploading = '1';
+  msg.textContent = 'Adding your photo…';
+  try {
+    form.cover.value = await uploadImage(await compressImage(file));
+    renderCoverPreview();
+    msg.textContent = 'Photo added. Pick another to swap it.';
+  } catch (err) {
+    msg.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+    delete form.dataset.uploading;
+  }
+});
+const splitTags = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
+/** Tags you've used on crafts (most used first), then the starter ones. */
+function craftTagChoices() {
+  const count = new Map();
+  for (const i of libraryItems()) if (i.type === 'craft') for (const t of i.tags || []) count.set(t, (count.get(t) || 0) + 1);
+  const used = [...count.keys()].sort((a, b) => count.get(b) - count.get(a) || a.localeCompare(b));
+  const seen = new Set(used.map((t) => t.toLowerCase()));
+  return [...used, ...CRAFT_TAGS.filter((t) => !seen.has(t.toLowerCase()))];
+}
+function renderCraftTags() {
+  if (form.type.value !== 'craft') return;
+  const on = splitTags(form.tags.value);
+  const onLower = new Set(on.map((t) => t.toLowerCase()));
+  const choices = [...on, ...craftTagChoices().filter((t) => !onLower.has(t.toLowerCase()))];
+  $('#craft-tag-list').innerHTML = choices.map((t) => `<button type="button" class="craft-tag${onLower.has(t.toLowerCase()) ? ' on' : ''}" data-tag="${esc(t)}" aria-pressed="${onLower.has(t.toLowerCase())}">${esc(t)}</button>`).join('');
+}
+$('#craft-tag-list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tag]');
+  if (!b) return;
+  const tag = b.dataset.tag;
+  const on = splitTags(form.tags.value);
+  const has = on.some((t) => t.toLowerCase() === tag.toLowerCase());
+  form.tags.value = (has ? on.filter((t) => t.toLowerCase() !== tag.toLowerCase()) : [...on, tag]).join(', ');
+  renderCraftTags();
+});
+$('#craft-tag-new').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ',') return;
+  e.preventDefault();
+  const tag = e.target.value.replace(/,/g, ' ').trim().slice(0, 40);
+  e.target.value = '';
+  if (!tag) return;
+  const on = splitTags(form.tags.value);
+  if (!on.some((t) => t.toLowerCase() === tag.toLowerCase())) form.tags.value = [...on, tag].join(', ');
+  renderCraftTags();
+});
 ['owned', 'legacy'].forEach((n) => form[n].addEventListener('change', syncFields));
 ['progressAt', 'progressOf', 'progressUnit', 'progressSeason'].forEach((n) => form[n].addEventListener('input', syncFields));
 // +1 next to Times played and Hours played.
@@ -575,8 +662,18 @@ function fieldsShown() {
   const type = form.type.value;
   const status = form.status.value;
   const owned = PHYSICAL.has(type) && form.owned.checked;
+  const craft = type === 'craft';
   return {
-    rating: status !== 'want',
+    craftPhoto: craft,
+    coverUrl: !craft,
+    craftTags: craft,
+    tagsPlain: !craft,
+    creator: !craft,
+    year: !craft,
+    genres: !craft,
+    featured: !craft,
+    describe: !craft,
+    rating: status !== 'want' && !craft,
     dateStarted: status !== 'want',
     dateFinished: status === 'finished',
     legacy: type === 'boardgame',
@@ -640,14 +737,7 @@ bindNoteImages({
   textarea: form.body,
   button: $('#add-note-image'),
   say: toast,
-  upload: async (blob) => {
-    const res = await fetch('/api/note-image', { method: 'POST', headers: { authorization: `Bearer ${getToken()}`, 'content-type': blob.type }, body: blob });
-    let data = {};
-    try { data = await res.json(); } catch {}
-    if (res.status === 401) { showLogin('Your token was rejected.'); throw new Error('Unauthorized'); }
-    if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
-    return data.url;
-  },
+  upload: uploadImage,
 });
 $('#add-entry').addEventListener('click', () => {
   const date = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -661,6 +751,12 @@ form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const saveBtn = $('#editor-save');
   if (form.body.dataset.uploading) { toast('One moment: a picture is still being added to your notes.'); return; }
+  if (form.dataset.uploading) { toast('One moment: your photo is still being added.'); return; }
+  if (form.type.value === 'craft') {
+    const typed = $('#craft-tag-new').value.trim();
+    if (typed) { $('#craft-tag-new').value = ''; form.tags.value = [...splitTags(form.tags.value), typed].join(', '); }
+    if (!form.cover.value.trim()) { toast('Add a photo of your craft first.', 'error'); return; }
+  }
   const { slug, source, extra } = state.editing;
   const item = {
     ...(slug ? extra : {}), // keep any extra frontmatter fields you added by hand
@@ -702,6 +798,7 @@ form.addEventListener('submit', async (e) => {
   if (!shown.legacy) delete item.legacy;
   if (!shown.plays) delete item.plays;
   if (!shown.hours) delete item.hoursPlayed;
+  if (item.type === 'craft') { item.creator = ''; item.year = ''; item.genres = ''; item.featured = false; }
   if (!slug && !saveBtn.dataset.confirmDup) {
     const norm = (x) => String(x || '').trim().toLowerCase();
     const dup = libraryItems().find((i) =>
@@ -1467,7 +1564,8 @@ function handleHash() {
     history.replaceState(null, '', location.pathname);
     showTab('add');
     if (TYPES[type]) $(`.type-btn[data-type="${type}"]`)?.click();
-    $('#search-q').focus();
+    if (type === 'craft') $('#craft-add').click(); // nothing to search: straight to the photo
+    else $('#search-q').focus();
     return;
   }
   if (location.hash.startsWith('#add=')) {

@@ -8,6 +8,16 @@ import { COPY_FIELDS } from './cover-copies.js';
 import { dropUnusedNoteImages } from './note-images.js';
 import { cleanExpansions, storeExpansionCovers, deleteExpansionCovers } from './expansions.js';
 
+/** width / height of a picture already in storage, or null. */
+async function storedAspect(env, cover) {
+  try {
+    const buf = await env.COVERS?.get(storedCoverName(cover), 'arrayBuffer');
+    return buf ? aspectOf(buf) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function uniqueSlug(env, base) {
   let slug = base;
   for (let n = 2; n < 50; n++) {
@@ -27,6 +37,7 @@ export async function saveItem(env, payload) {
   const raw = payload?.item;
   if (!raw || !raw.title || !TYPE_KEYS.includes(raw.type)) throw new HttpError(400, 'Item needs a title and a valid type');
   if (!['want', 'in-progress', 'finished', 'abandoned'].includes(raw.status)) throw new HttpError(400, 'Choose a status before saving');
+  if (raw.type === 'craft' && !['in-progress', 'finished'].includes(raw.status)) throw new HttpError(400, 'A craft is either In progress or Complete.');
   const item = normalizeItem(raw);
   delete item.body;
   const isEdit = Boolean(payload.slug);
@@ -82,6 +93,10 @@ export async function saveItem(env, payload) {
   } else if (previous && item.cover === previous.cover) {
     if (previous.coverAspect) item.coverAspect = previous.coverAspect;
     for (const [f, old] of oldCopies) if (old) item[f] = old;
+  } else if (item.type === 'craft' && storedCoverName(item.cover)) {
+    // A craft's photo, uploaded from the editor (already in storage): note its shape, and let the old photo go.
+    item.coverAspect = await storedAspect(env, item.cover);
+    removeOld = Boolean(oldStored);
   } else {
     delete item.coverAspect;
   }

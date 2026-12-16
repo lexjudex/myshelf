@@ -2,6 +2,14 @@
 
 The version number lives in `package.json` and shows in **Manage → Settings → Updates**. Bump it with each release.
 
+## 0.9.18 (Dec 2026)
+
+- **New: Crafts, on a retro fridge.** A place for things you made: finished puzzles, drawings, meals, knitting, anything. There's nothing to search for. Tap **＋ Add a craft**, upload a photo (it's made smaller first, to save space), give it a title, and pick **In progress** or **Completed**.
+  - **The fridge.** The Crafts page is a retro fridge in your accent colour, covered in polaroids held on with magnets and tape. Newest first, 12 to a page on a laptop and 6 on a phone, with **‹ Newer** and **Older ›** to look back.
+  - **Tags you choose.** Tap tags like Puzzles, Drawing or Meals in the editor, or type your own. They show up as magnets on the freezer door: tap one to see only those, or **In progress** / **Completed**.
+  - **Tap a polaroid** for the big photo, when you started and finished it, its tags and your note.
+  - Crafts count in Stats, show in your friends' feeds, and can be turned off in **Manage → Settings → Media on your site** like any other type.
+
 ## 0.9.17 (Dec 2026)
 
 - **Edit each slide of a recap.** Every slide in Make a recap now has an **Edit** button. It pauses the preview on that slide, so you see your changes as you make them:

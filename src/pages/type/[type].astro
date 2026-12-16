@@ -8,6 +8,7 @@ import '../../styles/filters.css';
 import { getItems, getShelves, getArrangements } from '../../lib/items.js';
 import { getLayouts } from '../../../server/settings.js';
 import ShelfEditor from '../../components/ShelfEditor.astro';
+import Fridge from '../../components/Fridge.astro';
 import { TYPES, TYPE_KEYS, STATUS_LABEL } from '../../lib/types.js';
 import { sortShelf, inShelf, showsOnType, isAutoShelf, STARTER_SHELVES, findStarter } from '../../lib/sorting.js';
 
@@ -49,8 +50,9 @@ const addable = [
 <Base title={t.plural}>
   <section class="page-head">
     <p class="eyebrow">{all.length} {all.length === 1 ? t.label : t.plural}</p>
-    <h1>{t.plural}<ShelfEditor page={type} addable={addable} inline /><ShelfEditor page={type} part="add" addLabel={`Add ${type === 'video' ? 'a YouTube video or channel' : /^[aeiou]/i.test(t.label) ? `an ${t.label.toLowerCase()}` : `a ${t.label.toLowerCase()}`}`} addHref={`/admin/#type=${type}`} /><CopyLink /></h1>
+    <h1>{t.plural}{type !== 'craft' && <ShelfEditor page={type} addable={addable} inline />}<ShelfEditor page={type} part="add" addLabel={`Add ${type === 'video' ? 'a YouTube video or channel' : /^[aeiou]/i.test(t.label) ? `an ${t.label.toLowerCase()}` : `a ${t.label.toLowerCase()}`}`} addHref={`/admin/#type=${type}`} /><CopyLink /></h1>
   </section>
+  {type === 'craft' ? <Fridge items={all} /> : <>
   {all.length > 0 && <MediaFilters items={all} type={type} />}
   <div class="bookcase">
     {!hasShelves && <Shelf items={[]} empty={all.length ? 'No shelves on this page.' : `No ${t.plural.toLowerCase()} yet.`} />}
@@ -62,4 +64,5 @@ const addable = [
       <Shelf title={x.label} items={x.off ? [] : x.items} href={`/type/${type}/${x.status}/`} seeAll scroll arrangeKey={x.key} height={type === 'music' ? 160 : 180} filterable shelfId={x.id} editOnly={x.items.length === 0} offPage={x.off} kind="status" />
     ))}
   </div>
+  </>}
 </Base>
