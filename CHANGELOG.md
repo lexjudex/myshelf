@@ -2,6 +2,10 @@
 
 The version number lives in `package.json` and shows in **Manage → Settings → Updates**. Bump it with each release.
 
+## 0.9.19 (Dec 2026)
+
+- **A seafoam fridge.** The Crafts fridge is now a retro robin's-egg blue, whatever your accent colour, and the filters on the freezer door are plain chips like the rest of the site (the shiny silver "Crafts" badge is gone).
+
 ## 0.9.18 (Dec 2026)
 
 - **New: Crafts, on a retro fridge.** A place for things you made: finished puzzles, drawings, meals, knitting, anything. There's nothing to search for. Tap **＋ Add a craft**, upload a photo (it's made smaller first, to save space), give it a title, and pick **In progress** or **Completed**.

@@ -1,14 +1,14 @@
 ---
 // Crafts: a retro fridge covered in polaroids of things you made, newest first, a page at a time (12 on a laptop,
-// 6 on a phone). The freezer door holds the filters (In progress / Complete and your tags) as magnets.
+// 6 on a phone). The freezer door holds the filters (In progress / Completed and your tags).
 // Tap a polaroid for the big photo, the dates, the tags and your note. Paging and filters: src/scripts/fridge.js.
 import '@fontsource-variable/caveat';
 import '../styles/fridge.css';
 import { fmtDate, renderBody, mentionsHtml } from '../lib/items.js';
 import { STATUS_LABEL } from '../lib/types.js';
 
-interface Props { items: any[]; title?: string }
-const { items, title = 'Crafts' } = Astro.props;
+interface Props { items: any[] }
+const { items } = Astro.props;
 
 // The same tilt and magnet for a polaroid every time (from its slug), so the fridge doesn't reshuffle on reload.
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
@@ -45,7 +45,6 @@ const polaroids = items.map((e, i) => {
   <div class="fridge">
     <div class="fridge-door fridge-freezer">
       <span class="fridge-handle" aria-hidden="true"></span>
-      <div class="fridge-badge" aria-hidden="true">{title}</div>
       {(tags.length > 0 || statuses.length > 1) && (
         <div class="fridge-filters" role="group" aria-label="Filter crafts">
           <button type="button" class="fmagnet on" data-ffilter="all" aria-pressed="true">All</button>

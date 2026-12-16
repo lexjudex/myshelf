@@ -1,6 +1,7 @@
-/* Crafts: a retro fridge (enamel tinted by your accent colour), polaroids held on with magnets and tape. */
+/* Crafts: a retro seafoam fridge, polaroids held on with magnets and tape. */
 .fridge-wrap {
-  --enamel: color-mix(in oklab, var(--accent) 34%, #f4eddc);
+  --enamel: #86d3ce;
+  --fridge-ink: #17403d;
   --enamel-hi: color-mix(in oklab, var(--enamel) 55%, #fff);
   --enamel-lo: color-mix(in oklab, var(--enamel) 80%, #6b5a45);
   --chrome: linear-gradient(90deg, #8d9196, #f4f6f8 35%, #b9bdc2 55%, #eef0f2 75%, #7f8388);
@@ -31,12 +32,6 @@
   box-shadow: 3px 4px 6px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(0, 0, 0, 0.18);
 }
 .fridge-main .fridge-handle { top: 38px; transform: none; height: 230px; }
-.fridge-badge {
-  padding: 6px 26px 8px; border-radius: 999px; background: var(--chrome);
-  font: italic 800 1.35rem/1 var(--sans); letter-spacing: 0.04em; color: #3b3f44;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
-  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.25), inset 0 0 0 2px rgba(0, 0, 0, 0.12);
-}
 .fridge-base {
   height: 34px; margin: 12px 18px 0; border-radius: 6px 6px 16px 16px;
   background: repeating-linear-gradient(90deg, #2c2a28 0 10px, #46423e 10px 14px);
@@ -47,26 +42,17 @@
 .fridge-base span:first-child { left: 30px; }
 .fridge-base span:last-child { right: 30px; }
 
-/* Filters: magnets on the freezer door. */
-.fridge-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 12px; }
+/* Filters on the freezer door: the site's chips, in the fridge's own ink. */
+.fridge-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .fmagnet {
-  --mc: #e4572e;
-  border: 0; cursor: pointer; font: 700 0.86rem/1 var(--sans); color: #fff;
-  padding: 9px 14px; border-radius: 12px; background: var(--mc);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 3px 4px rgba(0, 0, 0, 0.3);
-  transform: rotate(var(--r, -1.5deg)); transition: transform 0.15s, box-shadow 0.15s;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  cursor: pointer; font: 500 0.86rem/1 var(--sans); color: var(--fridge-ink);
+  padding: 8px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--fridge-ink) 30%, transparent);
+  background: color-mix(in srgb, #fff 30%, transparent); transition: background 0.15s, border-color 0.15s;
 }
-.fmagnet:nth-child(6n + 2) { --mc: #2e86ab; --r: 1.5deg; }
-.fmagnet:nth-child(6n + 3) { --mc: #d79b14; --r: -1deg; }
-.fmagnet:nth-child(6n + 4) { --mc: #5f9a33; --r: 2deg; }
-.fmagnet:nth-child(6n + 5) { --mc: #8e5bb5; --r: -2deg; }
-.fmagnet:nth-child(6n) { --mc: #d9578a; --r: 1deg; }
-.fmagnet:first-child { --mc: #3d4148; }
-.fmagnet:hover { transform: rotate(0deg) translateY(-2px); }
-.fmagnet.on { transform: rotate(0deg) scale(1.06); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--mc), 0 6px 10px rgba(0, 0, 0, 0.3); }
-.fmagnet:focus-visible { outline: 3px solid #111; outline-offset: 3px; }
-.fmagnet-n { margin-left: 6px; font-weight: 600; opacity: 0.8; font-size: 0.75rem; }
+.fmagnet:hover { border-color: var(--fridge-ink); background: color-mix(in srgb, #fff 50%, transparent); }
+.fmagnet.on { background: var(--fridge-ink); border-color: var(--fridge-ink); color: #fff; font-weight: 600; }
+.fmagnet:focus-visible { outline: 2px solid var(--fridge-ink); outline-offset: 2px; }
+.fmagnet-n { margin-left: 6px; opacity: 0.65; font-size: 0.75rem; }
 
 /* Polaroids. */
 .polaroids { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 46px 34px; }
@@ -105,7 +91,7 @@
   clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%);
 }
 
-.fridge-empty, .fridge-none { text-align: center; color: #4d4338; font: 600 1.5rem/1.4 var(--hand); padding: 80px 20px; margin: 0; }
+.fridge-empty, .fridge-none { text-align: center; color: var(--fridge-ink); font: 600 1.5rem/1.4 var(--hand); padding: 80px 20px; margin: 0; }
 .fridge-none { padding: 30px 20px 0; }
 .fridge-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 30px; }
 .fridge-pager[hidden] { display: none; }
@@ -155,12 +141,4 @@
   .fridge-main { border-radius: 10px 10px 14px 14px; padding: 32px 18px 36px 40px; min-height: 300px; }
   .fridge-freezer { padding: 22px 16px 20px 40px; gap: 14px; }
   .fridge-handle { left: 12px; width: 12px; }
-  .fridge-badge { font-size: 1.1rem; padding: 5px 20px 7px; }
-  .fmagnet { font-size: 0.8rem; padding: 8px 11px; }
-  .polaroids { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 18px; }
-  .polaroid { padding: 7px 7px 0; }
-  .polaroid-caption { font-size: 1.15rem; padding: 6px 2px 8px; }
-  .pd-body { grid-template-columns: 1fr; }
-  .pd-photo img { max-height: 60dvh; }
-  .pd-info { padding: 22px 20px 20px; }
-}
+  
