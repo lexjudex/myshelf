@@ -358,12 +358,20 @@ const typesJson = JSON.stringify(TYPES);
                 <option value="abandoned">Abandoned</option>
               </select>
             </label>
-            <label data-field="rating">Rating
-              <select name="rating">
-                <option value="">No rating</option>
-                {[5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5].map((r) => <option value={r}>{'★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '')} ({r})</option>)}
-              </select>
-            </label>
+            <!-- Rating: drag or tap across the stars (half stars too); arrow keys work, as on any slider. -->
+            <div class="span2 rating-field" data-field="rating">
+              <span class="rating-label" id="rating-label">Rating</span>
+              <div class="rating-row">
+                <span class="star-slider">
+                  <span class="star-row star-bg" aria-hidden="true">★★★★★</span>
+                  <span class="star-row star-fg" id="rating-fill" aria-hidden="true">★★★★★</span>
+                  <input type="range" id="rating-range" min="0" max="5" step="0.5" value="0" aria-labelledby="rating-label" aria-valuetext="No rating" />
+                </span>
+                <span class="rating-text" id="rating-text">No rating</span>
+                <button type="button" class="btn ghost small" id="rating-clear" hidden>Clear</button>
+              </div>
+              <input type="hidden" name="rating" />
+            </div>
             <label data-field="dateStarted">Started <span class="date-field"><input name="dateStarted" type="date" /><button type="button" class="date-clear" data-clear-date="dateStarted" aria-label="Clear started date" title="Clear date">×</button></span></label>
             <label data-field="dateFinished"><span id="finished-label">Finished</span> <span class="date-field"><input name="dateFinished" type="date" /><button type="button" class="date-clear" data-clear-date="dateFinished" aria-label="Clear finished date" title="Clear date">×</button></span></label>
             <label>Who can see it
@@ -376,6 +384,10 @@ const typesJson = JSON.stringify(TYPES);
             <label class="check span2" data-field="legacy"><input type="checkbox" name="legacy" /> <span>Legacy or campaign game <span class="muted small">(track how far through the campaign you are)</span></span></label>
             <fieldset class="span2 progress-field" data-field="progress">
               <legend id="progress-legend">Progress</legend>
+              <div class="progress-mode" id="progress-mode" role="radiogroup" aria-label="Count progress in" hidden>
+                <label class="look-mode"><input type="radio" name="progressMode" value="pages" checked /> Pages</label>
+                <label class="look-mode"><input type="radio" name="progressMode" value="audio" /> Audiobook time</label>
+              </div>
               <div class="progress-inputs">
                 <span id="progress-season-label" hidden>Season</span>
                 <input name="progressSeason" type="number" min="1" step="1" inputmode="numeric" aria-labelledby="progress-season-label" hidden />
@@ -383,6 +395,9 @@ const typesJson = JSON.stringify(TYPES);
                 <input name="progressAt" type="number" min="0" step="1" inputmode="numeric" aria-labelledby="progress-at-label" />
                 <span>of</span>
                 <input name="progressOf" type="number" min="1" step="1" inputmode="numeric" aria-label="Total" />
+                <input name="progressAtTime" type="text" inputmode="text" placeholder="h:mm" aria-labelledby="progress-at-label" hidden />
+                <span id="progress-time-of" hidden>of</span>
+                <input name="progressOfTime" type="text" inputmode="text" placeholder="total, e.g. 11:40" aria-label="Total length" hidden />
                 <select name="progressUnit" aria-label="Counted in" hidden>
                   <option value="games">games</option><option value="chapters">chapters</option><option value="months">months</option><option value="scenarios">scenarios</option><option value="missions">missions</option>
                 </select>

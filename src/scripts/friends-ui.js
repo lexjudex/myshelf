@@ -26,7 +26,7 @@ const host = (u) => String(u || '').replace(/^https?:\/\//, '');
 const stars = (r) => (r == null || r === '' ? '' : '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : ''));
 
 export const HEART = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>';
-export const heartBtn = (on, attrs) => `<button type="button" class="heart-btn${on ? ' on' : ''}" aria-pressed="${on}" title="${on ? 'You enjoyed this too (click to undo)' : 'I enjoyed this too'}" ${attrs}>${HEART}</button>`;
+export const heartBtn = (on, attrs) => `<button type="button" class="heart-btn${on ? ' on' : ''}" aria-pressed="${on}" title="${on ? 'You liked this (click to undo)' : 'Like'}" ${attrs}>${HEART}</button>`;
 const BUBBLE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>';
 
 export function thumb(TYPES, cover, title, type, h = 52) {
@@ -359,8 +359,8 @@ export function inboxHtml(inbox, friends, TYPES) {
         <button class="btn ghost small" data-borrow="no" data-id="${esc(m.id)}">Not now</button>`;
     } else if (m.kind === 'heart') {
       const it = p.item || {};
-      body = `<span class="inbox-item">${thumb(TYPES, it.cover, it.title, it.type)}<span><span class="heart-mark" aria-hidden="true">${HEART}</span> ${who} enjoyed
-        <strong>${yourItem(it)}</strong> too.</span></span>`;
+      body = `<span class="inbox-item">${thumb(TYPES, it.cover, it.title, it.type)}<span><span class="heart-mark" aria-hidden="true">${HEART}</span> ${who} liked your entry for
+        <strong>${yourItem(it)}</strong>.</span></span>`;
     } else if (m.kind === 'comment') {
       const it = p.item || {};
       body = `<span class="inbox-item">${thumb(TYPES, it.cover, it.title, it.type)}<span>${who} commented on <strong>${yourItem(it)}</strong></span></span>`;
@@ -601,8 +601,8 @@ export function bindFriendActions(root, { toast, reload, onAddRec, inbox = () =>
         h.classList.toggle('on', on);
         h.classList.toggle('pop', on);
         h.setAttribute('aria-pressed', String(on));
-        h.title = on ? 'You enjoyed this too (click to undo)' : 'I enjoyed this too';
-        if (on) toast('Sent. They’ll see you enjoyed it too.');
+        h.title = on ? 'You liked this (click to undo)' : 'Like';
+        if (on) toast('Sent. They’ll see you liked it.');
       } catch (err) {
         toast(err.message, 'error');
       } finally {

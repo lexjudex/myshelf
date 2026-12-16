@@ -73,15 +73,37 @@ export const VINYL_KINDS = new Set(['album', 'compilation', 'playlist']);
 export const isVinyl = (item) => item?.type === 'music' && VINYL_KINDS.has(String(item.details?.kind || '').trim().toLowerCase());
 
 // ───────── Progress: pages for books, episodes for TV, sessions for legacy / campaign board games ─────────
-// Stored on the item as progress: { at, of, unit? } (unit only for board games). The total defaults to the
+// Stored on the item as progress: { at, of, unit? } (unit: board games' campaign unit, or 'minutes' for an audiobook). The total defaults to the
 // book's page count or the show's episode count from its details, so usually you only type where you are.
 export const LEGACY_UNITS = ['games', 'chapters', 'months', 'scenarios', 'missions'];
 /** A board game you play through as a campaign: ticked in the editor, or BGG's "Legacy Game" mechanic. */
 export const isLegacy = (item) => item?.type === 'boardgame' && (item.legacy === true || (item.details?.mechanics || []).some((m) => /legacy/i.test(String(m))));
 /** Can this item track progress at all (any status)? */
 export const tracksProgress = (item) => item?.type === 'book' || item?.type === 'tv' || isLegacy(item);
+/** A book you're listening to: its progress is audiobook time (progress.unit 'minutes'), not pages. */
+export const isAudiobook = (item) => item?.type === 'book' && item.progress?.unit === 'minutes';
+/** 200 → "3h 20m", 45 → "45m", 180 → "3h". */
+export function fmtListen(min) {
+  const n = Math.max(0, Math.round(Number(min) || 0));
+  const h = Math.floor(n / 60), m = n % 60;
+  return h && m ? `${h}h ${m}m` : h ? `${h}h` : `${m}m`;
+}
+/** 200 → "3:20", for the editor's time boxes. */
+export const toClock = (min) => (min == null || min === '' ? '' : `${Math.floor(Number(min) / 60)}:${String(Math.round(Number(min)) % 60).padStart(2, '0')}`);
+/** What you type in a time box → minutes: "3:20", "3h 20m", "3h", "45m", "3.5" (hours). null if it isn't a time. */
+export function parseListen(v) {
+  const s = String(v ?? '').trim().toLowerCase();
+  if (!s) return null;
+  let m = s.match(/^(\d+):([0-5]?\d)(?::[0-5]\d)?$/);
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  m = s.match(/^(?:(\d+(?:\.\d+)?)\s*h(?:ours?|rs?)?)?\s*(?:(\d+)\s*m(?:in(?:utes?|s)?)?)?$/);
+  if (m && (m[1] || m[2])) return Math.round(Number(m[1] || 0) * 60) + Number(m[2] || 0);
+  if (/^\d+(\.\d+)?$/.test(s)) return Math.round(Number(s) * 60);
+  return null;
+}
 /** The total a new progress entry starts with: pages or episodes from the details. */
 export function progressTotal(item) {
+  if (isAudiobook(item)) return null; // the page count isn't a length in time
   if (item?.type === 'tv' && item.progress?.season) return null; // the show's episode count is for all seasons
   const n = parseInt(item?.type === 'book' ? item.details?.pages : item?.type === 'tv' ? item.details?.episodes : '', 10);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -98,7 +120,8 @@ export function progressOf(item) {
   const of = Number(p.of) > 0 ? Number(p.of) : progressTotal(item);
   const pct = of ? Math.max(0, Math.min(100, Math.round((at / of) * 100))) : null;
   const unit = LEGACY_UNITS.includes(p.unit) ? p.unit : 'games';
-  const text = item.type === 'book' ? `Page ${at}${of ? ` of ${of}` : ''}`
+  const text = isAudiobook(item) ? `${fmtListen(at)}${of ? ` of ${fmtListen(of)}` : ' listened'}`
+    : item.type === 'book' ? `Page ${at}${of ? ` of ${of}` : ''}`
     : item.type === 'tv' ? (p.season ? `Season ${p.season}, episode ${at}${of ? ` of ${of}` : ''}` : `Episode ${at}${of ? ` of ${of}` : ''}`)
     : `${at}${of ? ` of ${of}` : ''} ${at === 1 && !of ? unit.replace(/s$/, '') : unit}`;
   if (legacy && item.status === 'finished' && pct === 100) return null; // campaign done: nothing left to show

@@ -22,7 +22,7 @@ const MAX_SKEW_MS = 5 * 60 * 1000;
 
 // recommend: { item: { title, type, creator, year, cover, url, extKey, source }, note, via?: { name, url } } — via: passed
 //   along from that friend's shelf.
-// heart: { item: { uid }, on: true|false } — "I enjoyed this too" on one of the receiver's items (on: false takes it back).
+// heart: { item: { uid }, on: true|false } — a heart on one of the receiver's items (on: false takes it back).
 // comment: { item: { uid }, text } — a comment on one of the receiver's items; the message id becomes the comment's id.
 // comment-delete: { commentId } — take back a comment you wrote.
 // comment-reply: { item: { uid, title, type, cover, url }, commentId, author, authorUrl, text } — sent by the item's

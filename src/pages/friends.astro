@@ -87,7 +87,7 @@ const HEART = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
                   </div>
                   {/* Shown by the script only to you, when you're signed in on this device. */}
                   <span class="feed-actions">
-                    <button type="button" class="heart-btn" aria-pressed="false" title="I enjoyed this too" data-heart={i.uid} data-friend-url={i.friend.url} data-title={i.title} hidden set:html={HEART} />
+                    <button type="button" class="heart-btn" aria-pressed="false" title="Like" data-heart={i.uid} data-friend-url={i.friend.url} data-title={i.title} hidden set:html={HEART} />
                     <a class="round-btn feed-add" href={addItemHref(i)} title="Add to my shelf" aria-label={`Add ${i.title} to my shelf`} data-type={i.type} data-src={i.source ? `${i.source.name}|${i.source.id}` : ''} data-title-key={`${i.type}|${String(i.title || '').toLowerCase()}`} hidden set:html={PLUS} />
                     <a class="round-btn feed-add" href={addItemHref(i, { journal: true })} title="Add to my journal" aria-label={`Add ${i.title} to my journal`} data-type={i.type} data-src={i.source ? `${i.source.name}|${i.source.id}` : ''} data-title-key={`${i.type}|${String(i.title || '').toLowerCase()}`} hidden set:html={PEN} />
                     <button type="button" class="round-btn feed-rec" title="Recommend this to another friend" aria-label={`Recommend ${i.title} to another friend`} data-rec-uid={i.uid} data-rec-friend={i.friend.url} data-rec-title={i.title} hidden set:html={PLANE} />
@@ -341,7 +341,7 @@ const HEART = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
         const yes = on.has(`${btn.dataset.friendUrl} ${btn.dataset.heart}`);
         btn.classList.toggle('on', yes);
         btn.setAttribute('aria-pressed', String(yes));
-        btn.title = yes ? 'You enjoyed this too (click to undo)' : 'I enjoyed this too';
+        btn.title = yes ? 'You liked this (click to undo)' : 'Like';
         btn.hidden = false;
       });
     } catch {}

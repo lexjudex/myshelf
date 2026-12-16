@@ -80,7 +80,7 @@ const MIGRATIONS = [
     ],
   },
   {
-    version: 4, // hearts: "I enjoyed this too" on a friend's item
+    version: 4, // hearts: a heart on a friend's item
     sql: [
       // Hearts you've given to friends' items (so the heart stays filled in when you look again).
       `CREATE TABLE IF NOT EXISTS hearts_sent (

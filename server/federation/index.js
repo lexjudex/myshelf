@@ -790,7 +790,7 @@ export async function heartsSent(env, friendUrl = null) {
 }
 
 /**
- * Heart a friend's item ("I enjoyed this too"), or take the heart back with on: false.
+ * Like a friend's item (the heart button), or take the like back with on: false.
  * The friend is picked by id (Manage → Friends) or by site address (the public Friends page).
  */
 export async function heart(env, requestUrl, { friendId, friendUrl, uid, title, on = true }, fetcher = fetch) {

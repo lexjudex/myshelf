@@ -4,7 +4,7 @@ import { mentionsHtml, mentionsPlain } from '../lib/mentions.js';
 import { SORTS, sortShelf, inShelf, AUTO_RULES, SHOW_OPTIONS, WITHIN_OPTIONS, RATING_RULES, isAutoShelf, autoMatch, STARTER_SHELVES, findStarter } from '../lib/sorting.js';
 import { openArrange, updateItem as updateArrangeItem } from './arrange.js';
 import Sortable from 'sortablejs';
-import { isLegacy, progressTotal, progressOf, CRAFT_TAGS, CRAFT_STATUSES } from '../lib/types.js';
+import { isLegacy, progressTotal, progressOf, CRAFT_TAGS, CRAFT_STATUSES, toClock, parseListen } from '../lib/types.js';
 import { bindNoteImages, compressImage } from './note-images.js';
 import { localDate } from '../lib/dates.js';
 import { drawShareCard, CARD_W, CARD_H } from '../lib/share-card.js';
@@ -420,6 +420,24 @@ function syncAutoChecks() {
   $$('#editor-collections input[data-auto-i]').forEach((cb) => (cb.checked = autoMatch(editorAutoItem(), state.collections[Number(cb.dataset.autoI)] || {})));
 }
 form.rating.addEventListener('change', syncAutoChecks);
+
+// ───────── the star slider (rating) ─────────
+const ratingRange = $('#rating-range');
+const ratingWords = (r) => (r ? `${'★'.repeat(Math.floor(r))}${r % 1 ? '½' : ''}  ${r} out of 5` : 'No rating');
+/** Show a rating (number, or '' for none) on the slider and keep the form's hidden field in step. */
+function setRating(v, { fire = false } = {}) {
+  const r = v === '' || v == null || Number(v) <= 0 ? '' : Math.max(0.5, Math.min(5, Math.round(Number(v) * 2) / 2));
+  form.rating.value = r === '' ? '' : String(r);
+  ratingRange.value = String(r || 0);
+  $('#rating-fill').style.width = `${((r || 0) / 5) * 100}%`;
+  $('#rating-text').textContent = r ? `${r} / 5` : 'No rating';
+  $('#rating-text').classList.toggle('muted', !r);
+  ratingRange.setAttribute('aria-valuetext', ratingWords(r));
+  $('#rating-clear').hidden = !r;
+  if (fire) form.rating.dispatchEvent(new Event('change'));
+}
+ratingRange.addEventListener('input', () => setRating(ratingRange.value, { fire: true }));
+$('#rating-clear').addEventListener('click', () => setRating('', { fire: true }));
 function renderCollectionChecks(selected = []) {
   $('#editor-collections').innerHTML = state.collections.length
     ? state.collections
@@ -502,7 +520,7 @@ function openEditor(item, slug = null, { notes = false } = {}) {
   form.year.value = item.year || '';
   form.type.value = item.type || 'book';
   form.status.value = item.status || '';
-  form.rating.value = item.rating == null ? '' : String(item.rating);
+  setRating(item.rating == null ? '' : item.rating);
   form.dateStarted.value = item.dateStarted || '';
   // A finished date only belongs to Finished entries; older entries that changed status lose a stale one here.
   form.dateFinished.value = item.status === 'finished' ? item.dateFinished || '' : '';
@@ -522,9 +540,13 @@ function openEditor(item, slug = null, { notes = false } = {}) {
   form.lentSince.value = item.lentSince || '';
   form.legacy.checked = item.legacy === true || isLegacy(item);
   const prog = item.progress || {};
-  form.progressAt.value = prog.at ?? '';
-  form.progressOf.value = prog.of ?? '';
-  form.progressUnit.value = prog.unit || 'games';
+  const audio = (item.type || 'book') === 'book' && prog.unit === 'minutes';
+  form.progressMode.value = audio ? 'audio' : 'pages';
+  form.progressAt.value = audio ? '' : prog.at ?? '';
+  form.progressOf.value = audio ? '' : prog.of ?? '';
+  form.progressAtTime.value = audio ? toClock(prog.at) : '';
+  form.progressOfTime.value = audio ? toClock(prog.of) : '';
+  form.progressUnit.value = LEGACY.includes(prog.unit) ? prog.unit : 'games';
   form.progressSeason.value = prog.season ?? '';
   form.plays.value = item.plays ?? '';
   form.hoursPlayed.value = item.hoursPlayed ?? '';
@@ -647,7 +669,16 @@ $('#craft-tag-new').addEventListener('keydown', (e) => {
   renderCraftTags();
 });
 ['owned', 'legacy'].forEach((n) => form[n].addEventListener('change', syncFields));
-['progressAt', 'progressOf', 'progressUnit', 'progressSeason'].forEach((n) => form[n].addEventListener('input', syncFields));
+['progressAt', 'progressOf', 'progressUnit', 'progressSeason', 'progressAtTime', 'progressOfTime'].forEach((n) => form[n].addEventListener('input', syncFields));
+// Books: pages or audiobook time. Switching keeps both boxes' values, so you can flip back without losing them.
+$$('input[name="progressMode"]', form).forEach((r) => r.addEventListener('change', syncFields));
+const LEGACY = ['games', 'chapters', 'months', 'scenarios', 'missions'];
+const isAudioMode = () => form.type.value === 'book' && form.progressMode.value === 'audio';
+/** The progress the editor would save: { at, of, unit?, season? } (audiobook time in minutes). */
+function editorProgress() {
+  if (isAudioMode()) return { at: parseListen(form.progressAtTime.value) ?? '', of: parseListen(form.progressOfTime.value) ?? '', unit: 'minutes' };
+  return { at: form.progressAt.value, of: form.progressOf.value, unit: form.type.value === 'boardgame' ? form.progressUnit.value : undefined, season: form.progressSeason.value };
+}
 // +1 next to Times played and Hours played.
 $$('[data-step]', form).forEach((b) => b.addEventListener('click', () => {
   const input = form[b.dataset.step];
@@ -693,14 +724,19 @@ const editorDraft = () => ({
   status: form.status.value,
   legacy: form.legacy.checked,
   details: { ...(state.editing?.extra?.details || {}), ...textToDetails(form.details.value) },
-  progress: { at: form.progressAt.value, of: form.progressOf.value, unit: form.progressUnit.value, season: form.progressSeason.value },
+  progress: editorProgress(),
 });
 function syncFields() {
   const shown = fieldsShown();
   $$('[data-field]', form).forEach((el) => { el.hidden = !shown[el.dataset.field]; });
   const type = form.type.value;
   $('#progress-legend').textContent = type === 'boardgame' ? 'Campaign progress' : 'Progress';
-  $('#progress-at-label').textContent = type === 'book' ? 'Page' : type === 'tv' ? 'Episode' : 'Played';
+  const audio = isAudioMode();
+  $('#progress-mode').hidden = type !== 'book';
+  $('#progress-at-label').textContent = audio ? 'Listened' : type === 'book' ? 'Page' : type === 'tv' ? 'Episode' : 'Played';
+  form.progressAt.hidden = form.progressOf.hidden = audio;
+  form.progressOf.previousElementSibling.hidden = audio; // its "of"
+  form.progressAtTime.hidden = form.progressOfTime.hidden = $('#progress-time-of').hidden = !audio;
   form.progressUnit.hidden = type !== 'boardgame';
   form.progressSeason.hidden = $('#progress-season-label').hidden = type !== 'tv';
   form.progressOf.placeholder = String(progressTotal(editorDraft()) || (type === 'boardgame' ? 'total' : '?'));
@@ -783,7 +819,7 @@ form.addEventListener('submit', async (e) => {
     lentSince: form.lentTo.value.trim() ? form.lentSince.value || localDate() : null,
     ...(slug ? {} : { dateAdded: localDate() }), // your date, not the server's (UTC)
     legacy: form.type.value === 'boardgame' && form.legacy.checked,
-    progress: { at: form.progressAt.value, of: form.progressOf.value, unit: form.progressUnit.value, season: form.progressSeason.value },
+    progress: editorProgress(),
     plays: form.plays.value,
     hoursPlayed: form.hoursPlayed.value,
   };

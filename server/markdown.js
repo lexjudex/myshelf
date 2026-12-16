@@ -52,6 +52,7 @@ export function normalizeItem(input) {
     const season = Math.floor(Number(p.season));
     if (Number.isFinite(season) && season > 0) item.progress.season = Math.min(season, 1000);
     if (['games', 'chapters', 'months', 'scenarios', 'missions'].includes(p.unit) && p.unit !== 'games') item.progress.unit = p.unit;
+    if (item.type === 'book' && p.unit === 'minutes') item.progress.unit = 'minutes'; // audiobook: at/of are minutes
   } else delete item.progress;
   if (item.details && typeof item.details === 'object') {
     for (const [k, v] of Object.entries(item.details)) if (isEmpty(v)) delete item.details[k];
