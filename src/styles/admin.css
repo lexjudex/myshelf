@@ -557,4 +557,4 @@ html.embed .editor::backdrop { background: transparent; }
 .progress-mode { display: flex; gap: 16px; margin: 2px 0 8px; }
 .progress-mode .look-mode { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
 .progress-inputs input[name='progressAtTime'], .progress-inputs input[name='progressOfTime'] { width: 9em; }
-.progress-mode input { accent-color: var(--accent); width: auto; }
+.progress-mode input { accent-color: var(--accent); width: auto; color-scheme: light; }
