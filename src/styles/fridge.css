@@ -141,4 +141,11 @@
   .fridge-main { border-radius: 10px 10px 14px 14px; padding: 32px 18px 36px 40px; min-height: 300px; }
   .fridge-freezer { padding: 22px 16px 20px 40px; gap: 14px; }
   .fridge-handle { left: 12px; width: 12px; }
-  
+  .fmagnet { font-size: 0.8rem; padding: 7px 11px; }
+  .polaroids { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 18px; }
+  .polaroid { padding: 7px 7px 0; }
+  .polaroid-caption { font-size: 1.15rem; padding: 6px 2px 8px; }
+  .pd-body { grid-template-columns: 1fr; }
+  .pd-photo img { max-height: 60dvh; }
+  .pd-info { padding: 22px 20px 20px; }
+}

@@ -2,6 +2,10 @@
 
 The version number lives in `package.json` and shows in **Manage → Settings → Updates**. Bump it with each release.
 
+## 0.9.20 (Dec 2026)
+
+- **Fixed: the Crafts fridge on phones.** Polaroids are back to two across on a phone (0.9.19 accidentally showed three), and tapping one opens its photo above the note again.
+
 ## 0.9.19 (Dec 2026)
 
 - **A seafoam fridge.** The Crafts fridge is now a retro robin's-egg blue, whatever your accent colour, and the filters on the freezer door are plain chips like the rest of the site (the shiny silver "Crafts" badge is gone).
