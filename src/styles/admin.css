@@ -525,6 +525,7 @@ html.embed .editor::backdrop { background: transparent; }
 .craft-photo { display: grid; gap: 6px; justify-items: start; margin-top: 12px; }
 .craft-photo p { margin: 0; }
 .craft-start { display: grid; gap: 10px; justify-items: start; }
+.craft-start[hidden] { display: none; }
 .craft-start p { margin: 0; }
 .craft-tags { display: grid; gap: 8px; }
 .craft-tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
