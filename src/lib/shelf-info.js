@@ -69,5 +69,6 @@ export function shelfInfo(entry) {
   if (fact) info.f = fact;
   const review = reviewExcerpt(entry.body);
   if (review) info.v = review;
+  if (d.type === 'craft') { info.nr = 1; info.vk = 'My note'; } // crafts aren't rated, and have a note, not a review
   return info;
 }

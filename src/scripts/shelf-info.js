@@ -121,6 +121,7 @@ export function infoBar(shelf) {
     }
     ui.key.f.hidden = !d.f;
     if (d.f) { ui.key.k.textContent = d.f[0]; ui.key.v.textContent = d.f[1]; }
+    ui.rating.f.hidden = Boolean(d.nr);
     ui.rating.v.textContent = d.r || 'Not rated';
     ui.rating.v.classList.toggle('is-empty', !d.r);
     if (d.rv != null) ui.rating.v.setAttribute('aria-label', `${d.rv} out of 5`);
@@ -128,6 +129,7 @@ export function infoBar(shelf) {
     ui.open.href = href;
     ui.open.setAttribute('aria-label', `Open ${d.t || 'this item'}`);
     ui.review.hidden = !d.v;
+    ui.review.firstChild.textContent = d.vk || 'My review';
     ui.reviewQ.textContent = d.v || '';
   };
 

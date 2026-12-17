@@ -1,6 +1,8 @@
 ---
+import '@fontsource-variable/caveat'; // crafts' handwritten polaroid captions (only downloaded where one shows)
 // An item rendered as a 3D object that matches its media type:
-// books, game cartridges, CD jewel cases, vinyl record sleeves, VHS boxes, board game boxes and award plaques (YouTube).
+// books, game cartridges, CD jewel cases, vinyl record sleeves, VHS boxes, board game boxes, award plaques (YouTube)
+// and polaroids (crafts).
 // Front face = cover art; side face = spine/edge with the title.
 import { TYPES, isVinyl, isChannel, progressOf } from '../lib/types.js';
 // height = the slot (row) height; unit = the size a book is drawn at. They're the same unless the
@@ -24,8 +26,8 @@ const SHAPES = {
   // engraved nameplate with the title. Videos get a widescreen picture, channels a square one.
   video:     { kind: 'plaque', bh: 1.08, w: 0.86, d: 0.1, min: 12 },
   channel:   { kind: 'plaque', bh: 1.14, w: 0.8,  d: 0.1, min: 12 },
-  // Crafts: a photo, sized to its real shape like a game box, but thin.
-  craft:     { kind: 'box',  bh: 1.05, w: 1.05, d: 0.06, min: 8 },
+  // Crafts: a polaroid standing on the shelf: a square photo in a white frame, the title handwritten below.
+  craft:     { kind: 'polaroid', bh: 1.0, w: 0.84, d: 0.1, min: 15 },
 };
 const s = (isVinyl(item) && SHAPES.vinyl) || (isChannel(item) && SHAPES.channel) || SHAPES[item.type] || SHAPES.book;
 let bh = Math.round(u * s.bh);
@@ -36,8 +38,7 @@ let w = Math.round(u * s.w);
 if (s.kind === 'box') {
   const a = Number(item.coverAspect) || null; // saved with the cover
   if (a) {
-    const craft = item.type === 'craft';
-    const maxH = Math.min(h, u * (craft ? 1.1 : 1.3)), maxW = u * (craft ? 1.4 : 1.65);
+    const maxH = Math.min(h, u * 1.3), maxW = u * 1.65;
     let bw = maxH * a, bHt = maxH;
     if (bw > maxW) { bw = maxW; bHt = bw / a; }
     bh = Math.round(bHt);
@@ -79,6 +80,14 @@ const onErr = "this.closest('.book3d').classList.remove('has-cover','has-spine')
           </span>
           <span class="plq-name"><span>{item.title}</span></span>
           <span class="plq-shine"></span>
+        </span>
+      ) : s.kind === 'polaroid' ? (
+        <span class="pol-frame">
+          <span class="pol-pic">
+            {item.cover && <img src={frontSrc} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror={onErr} />}
+            <span class="b3-ph"><span class="b3-ph-title">{item.title}</span></span>
+          </span>
+          <span class="pol-cap"><span>{item.title}</span></span>
         </span>
       ) : s.kind === 'cart' ? (
         <span class="cart-label">
