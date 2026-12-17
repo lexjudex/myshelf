@@ -260,6 +260,14 @@ a.cover:hover, a.cover:focus-visible { transform: translateY(-8px) rotate(-1deg)
 .item-page .eyebrow { color: var(--accent-ink); }
 .item-cover { display: flex; justify-content: center; align-items: flex-start; }
 .item-cover .cover { box-shadow: 8px 14px 30px rgba(0,0,0,0.35); }
+/* Never wider than the page: a wide photo or cover shrinks to fit instead of pushing the title and buttons off the side. */
+.item-page > * { min-width: 0; }
+.item-info { overflow-wrap: anywhere; }
+.item-cover .cover { max-width: 100%; }
+.item-cover .cover img { max-width: min(100%, calc(var(--h) * 1.4)); }
+/* Crafts show the whole photo, uncropped, at whatever shape it was taken. */
+.item-cover .cover[data-type='craft'] { height: auto; }
+.item-cover .cover[data-type='craft'] img { width: auto; height: auto; max-width: 100%; max-height: var(--h); object-fit: contain; }
 .item-info h1 { font-size: clamp(2rem, 4vw, 2.9rem); font-weight: 800; letter-spacing: -0.01em; }
 .creator { color: var(--ink-soft); font-size: 1.05rem; margin: 0 0 14px; }
 .item-meta { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }

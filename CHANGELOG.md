@@ -5,6 +5,8 @@ The version number lives in `package.json` and shows in **Manage → Settings �
 ## 0.9.21 (Dec 2026)
 
 - **Crafts are polaroids on your other shelves too.** On the home page and any collection, a craft now stands as a little polaroid: its photo with a handwritten caption when it faces you, and a cream card edge with the title in handwriting when it's side-on. The info bar under the shelf says **My note** for crafts and skips the rating.
+- **Fixed: dragging the star rating.** Sliding across the stars no longer jumps you back to the last box you typed in, on a laptop or a phone.
+- **Fixed: wide photos on an item's page.** A wide craft photo (like a long puzzle) used to push the picture, title and buttons off the side of the screen. The whole photo now fits, uncropped, and everything else stays on the page.
 - **Fixed:** the "Made something?" note and **＋ Add a craft** button showed under every type in Manage → Add. They now only show when Crafts is picked.
 
 ## 0.9.20 (Dec 2026)

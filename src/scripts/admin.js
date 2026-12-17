@@ -437,6 +437,25 @@ function setRating(v, { fire = false } = {}) {
   if (fire) form.rating.dispatchEvent(new Event('change'));
 }
 ratingRange.addEventListener('input', () => setRating(ratingRange.value, { fire: true }));
+// Dragging is handled here rather than by the hidden range input, so every browser and touch screen
+// behaves the same: the press focuses the slider (without scrolling), and the page never jumps back
+// to the text box you were last typing in.
+const starSlider = ratingRange.closest('.star-slider');
+const ratingAt = (x) => {
+  const b = starSlider.getBoundingClientRect();
+  const f = Math.max(0, Math.min(1, (x - b.left) / b.width));
+  return f < 0.05 ? '' : Math.ceil(f * 10) / 2;
+};
+starSlider.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  ratingRange.focus({ preventScroll: true });
+  starSlider.setPointerCapture(e.pointerId);
+  setRating(ratingAt(e.clientX), { fire: true });
+});
+starSlider.addEventListener('pointermove', (e) => {
+  if (starSlider.hasPointerCapture(e.pointerId)) setRating(ratingAt(e.clientX), { fire: true });
+});
 $('#rating-clear').addEventListener('click', () => setRating('', { fire: true }));
 function renderCollectionChecks(selected = []) {
   $('#editor-collections').innerHTML = state.collections.length
