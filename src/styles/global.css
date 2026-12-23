@@ -67,11 +67,11 @@ main { max-width: 1280px; margin: 0 auto; padding: 0 20px 60px; }
 
 /* Header */
 .site-header {
-  max-width: 1280px; margin: 0 auto; padding: 18px 20px;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px;
+  max-width: 1280px; margin: 0 auto; padding: 12px 20px 6px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px;
 }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--serif); font-weight: 800; font-size: 1.35rem; }
-.brand-mark { color: var(--accent); font-size: 1.5rem; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--serif); font-weight: 800; font-size: 1.2rem; }
+.brand-mark { color: var(--accent); font-size: 1.3rem; line-height: 1.2; }
 .brand-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
 .brand-owner { margin-left: -4px; font-weight: 500; color: var(--cream-soft); letter-spacing: -0.01em; }
 .brand-owner .sep { color: var(--accent); margin: 0 0.3em; font-weight: 400; }
@@ -85,10 +85,10 @@ main { max-width: 1280px; margin: 0 auto; padding: 0 20px 60px; }
 .update-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .update-pill:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
 .update-pill[hidden] { display: none; }
-.site-nav { display: flex; flex-wrap: wrap; gap: 8px; }
-/* outlined pills (same style as the old type bubbles under the tagline) */
+.site-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+/* outlined pills, small enough that all of them fit on one row of a laptop screen */
 .site-nav a {
-  text-decoration: none; padding: 6px 14px; border-radius: 999px; font-size: 0.88rem; color: var(--cream-soft);
+  text-decoration: none; padding: 4px 11px; border-radius: 999px; font-size: 0.8rem; color: var(--cream-soft);
   border: 1px solid color-mix(in srgb, var(--cream) 18%, transparent);
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
@@ -104,16 +104,16 @@ main { max-width: 1280px; margin: 0 auto; padding: 0 20px 60px; }
 .kofi { margin: 12px 0 10px; }
 .quiet { color: inherit; opacity: 0.7; }
 
-/* Hero / page heads */
-.hero { padding: 40px 0 26px; }
-.hero h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 800; letter-spacing: -0.02em; }
-.hero p { color: var(--cream-soft); font-size: 1.1rem; margin: 0 0 18px; }
+/* Hero / page heads: kept short so the shelves start near the top of the screen */
+.hero { padding: 14px 0 6px; }
+.hero h1 { margin-bottom: 0.15em; font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -0.02em; }
+.hero p { color: var(--cream-soft); font-size: 0.98rem; margin: 0 0 8px; }
 .type-counts { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .type-counts a { display: inline-block; text-decoration: none; padding: 6px 14px; border: 1px solid color-mix(in srgb, var(--cream) 18%, transparent); border-radius: 999px; font-size: 0.88rem; color: var(--cream-soft); }
 .type-counts a:hover { border-color: var(--accent); color: var(--cream); }
 .type-counts strong { color: var(--accent); font-weight: 600; }
-.page-head { padding: 36px 0 18px; }
-.page-head h1 { font-size: clamp(2rem, 4vw, 3rem); }
+.page-head { padding: 16px 0 10px; }
+.page-head h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); }
 .eyebrow { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.72rem; color: var(--accent); margin: 0 0 6px; font-weight: 600; }
 .eyebrow a { text-decoration: none; }
 .lede { color: var(--cream-soft); font-size: 1.05rem; max-width: 60ch; }
@@ -133,7 +133,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 0 20px 60px; }
     inset 0 0 60px rgba(0,0,0,0.85),
     0 0 0 1px rgba(0,0,0,0.6),
     0 24px 44px rgba(0,0,0,0.5);
-  padding: 18px 0 0;
+  padding: 10px 0 0;
   border-bottom-width: 6px; /* the last shelf board + this thin edge form the base */
   overflow: hidden;
   overflow: clip; /* clip, not hidden: keeps the page as the scroll container for the shelf scroll motion */
@@ -335,9 +335,10 @@ a.expansion:hover .expansion-title { color: var(--accent-ink); text-decoration: 
   main { padding: 0 12px 40px; }
   /* On phones the menu moves to the round button, so the top bar is just your name: no big gap under it
      before the page's heading (the room was there for the row of menu buttons on bigger screens). */
-  .site-header { padding-bottom: 6px; }
-  .hero { padding-top: 10px; }
-  .page-head { padding-top: 12px; }
+  .site-header { padding: 10px 12px 2px; }
+  .hero { padding: 6px 0 2px; }
+  .hero p { font-size: 0.92rem; margin-bottom: 4px; }
+  .page-head { padding: 8px 0 6px; }
   .item-page { grid-template-columns: 1fr; padding: 24px; gap: 24px; }
   .journal-entry { grid-template-columns: 1fr; gap: 16px; }
   .bookcase { border-width: 8px; border-bottom-width: 4px; border-radius: 14px; }

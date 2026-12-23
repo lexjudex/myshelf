@@ -3,7 +3,7 @@
    --x --y --h --tilt --turn … for desktop and --xm --ym --hm … for phones. The rules below copy one set into the
    working variables (--X --H …), phones by screen width. (The Settings preview is this page in a frame.) */
 .bookcase-top {
-  position: relative; margin-top: 8px; pointer-events: none; --M: var(--decor-max, 120px); height: calc(var(--M) + 10px);
+  position: relative; pointer-events: none; --M: var(--decor-max, 120px); height: calc(var(--M) + 2px);
   overflow-x: clip; /* never wider than the page, even before keepInside() has run (phones would zoom out) */
   z-index: 1; /* always in front of the bookcase where they overlap its top edge (the preview's faded shelf would cover them) */
 }

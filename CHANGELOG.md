@@ -2,6 +2,10 @@
 
 The version number lives in `package.json` and shows in **Manage → Settings → Updates**. Bump it with each release.
 
+## 0.9.22 (Dec 2026)
+
+- **Your shelves start sooner.** The top of every page is more compact, on a laptop and a phone: smaller menu buttons (all on one row on most laptops), a smaller heading, and much less empty space above the bookcase and the decorations standing on it. On a phone, **Edit shelves** now sits beside the heading instead of on a row of its own.
+
 ## 0.9.21 (Dec 2026)
 
 - **Crafts are polaroids on your other shelves too.** On the home page and any collection, a craft now stands as a little polaroid: its photo with a handwritten caption when it faces you, and a cream card edge with the title in handwriting when it's side-on. The info bar under the shelf says **My note** for crafts and skips the rating.
