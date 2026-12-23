@@ -444,7 +444,9 @@ a.expansion:hover .expansion-title { color: var(--accent-ink); text-decoration: 
   .fab-menu {
     list-style: none; margin: 0 0 12px; padding: 0;
     position: absolute; right: 2px; bottom: 100%;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    /* Bubbles shrink a little on short screens, so the whole menu fits with Shelves opened out (--n: how many). */
+    --bubble: clamp(30px, calc((100dvh - 132px - env(safe-area-inset-bottom)) / var(--n, 12) - 8px), 50px);
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
     pointer-events: none;
   }
   .fab-menu li {
@@ -456,21 +458,32 @@ a.expansion:hover .expansion-title { color: var(--accent-ink); text-decoration: 
   .fab-nav.open .fab-menu li { opacity: 1; transform: none; }
   .fab-item { display: flex; align-items: center; gap: 10px; text-decoration: none; }
   .fab-label {
-    font-size: 0.9rem; font-weight: 600; color: var(--cream); white-space: nowrap;
+    font-size: 0.9rem; line-height: 1.3; font-weight: 600; color: var(--cream); white-space: nowrap;
     padding: 6px 12px; border-radius: 999px; background: rgba(24, 24, 27, 0.92); box-shadow: 0 4px 14px rgba(0,0,0,0.4);
   }
   .fab-icon {
-    width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center;
+    width: var(--bubble); height: var(--bubble); border-radius: 50%; display: grid; place-items: center;
     background: #2a2a2f; color: var(--cream); border: 1px solid color-mix(in srgb, var(--cream) 16%, transparent);
     box-shadow: 0 6px 16px rgba(0,0,0,0.45);
   }
   .fab-item.active .fab-icon { background: var(--accent); color: var(--on-accent); border-color: transparent; }
   .fab-item.active .fab-label { color: var(--accent); }
+  /* Media pages fold into Shelves: hidden until it's tapped once. */
+  .fab-nav:not(.expanded) .fab-sub { display: none; }
+  .fab-nav.expanded .fab-sub { animation: fab-unfold 0.2s ease backwards; }
+  .fab-more { margin-left: 5px; vertical-align: -2px; }
+  .fab-nav.expanded .fab-more { display: none; }
+  /* Folded, on a media page: Shelves shows that you're somewhere inside it. */
+  .fab-nav:not(.expanded) .fab-item.has-active .fab-icon { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .fab-nav:not(.expanded) .fab-item.has-active .fab-label { color: var(--accent); }
   .fab-menu li.fab-divider { align-self: stretch; height: 1px; margin: 2px 4px 2px 18px; background: rgba(241, 230, 208, 0.18); }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
   .fab-menu li { transition: none; }
+  .fab-nav.expanded .fab-sub { animation: none; }
 }
+
+@keyframes fab-unfold { from { opacity: 0; transform: translateY(14px); } }
 
 /* icons in the desktop menu pills */
 .site-nav a { display: inline-flex; align-items: center; gap: 7px; }
