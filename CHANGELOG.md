@@ -2,6 +2,10 @@
 
 The version number lives in `package.json` and shows in **Manage → Settings → Updates**. Bump it with each release.
 
+## 0.9.23 (Dec 2026)
+
+- **A shorter bubble menu on phones.** Books, Movies and the rest now fold into **Shelves**. Tap it once to see them all, and again to go to your Shelves page. On short screens the bubbles shrink a little, so the whole menu always fits.
+
 ## 0.9.22 (Dec 2026)
 
 - **Your shelves start sooner.** The top of every page is more compact, on a laptop and a phone: smaller menu buttons (all on one row on most laptops), a smaller heading, and much less empty space above the bookcase and the decorations standing on it. On a phone, **Edit shelves** now sits beside the heading instead of on a row of its own.
